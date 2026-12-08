@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Hilfsprozess des SQL-/C#-Trainers: übersetzt C#-Code der Lernenden mit Roslyn,
+    liefert Diagnosen (deutsche Compilermeldungen) und führt Programme bzw. verborgene
+    Prüfungen in einem eigenen, zeitbegrenzten Kindprozess aus.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
+    <RootNamespace>CSharpRunner</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="Support/**" />
+    <EmbeddedResource Include="Support/Pruefer.cs" LogicalName="Pruefer.cs" />
+  </ItemGroup>
+
+</Project>

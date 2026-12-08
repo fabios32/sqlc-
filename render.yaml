@@ -1,0 +1,14 @@
+# Render-Blueprint für den C#-Dienst (die Web-App selbst läuft auf Vercel).
+services:
+  - type: web
+    name: uebungen-csharp
+    runtime: docker
+    dockerfilePath: ./csharp-runner/Dockerfile
+    dockerContext: ./csharp-runner
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      # Gemeinsames Geheimnis mit Vercel (dort als CSHARP_RUNNER_TOKEN eintragen)
+      - key: RUNNER_TOKEN
+        generateValue: true

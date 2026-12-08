@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from "vitest";
 import { checkCSharp, diagnoseCSharp, runCSharp, stripCommentsAndStrings } from "@/server/csharp/checker";
 import { allCSharpTasks, csharpLessons, getCSharpTask, getPublicCSharpLessons } from "@/server/csharp/lessons";
 import { stopRunner } from "@/server/csharp/runner";
+import { CSHARP_TEMPLATE } from "@/lib/csharp-types";
 
 afterAll(stopRunner);
 
@@ -57,8 +58,9 @@ describe("Musterlösungen und Ausgangslage", () => {
       expect(r.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
     });
 
-    test(`${t.id}: leerer Editor${t.givenCode ? " und vorgegebener Code sind" : " ist"} noch nicht richtig`, async () => {
+    test(`${t.id}: leerer Editor, Grundgerüst${t.givenCode ? " und vorgegebener Code sind" : " ist"} noch nicht richtig`, async () => {
       expect((await check(t.id, "")).status).not.toBe("correct");
+      expect((await check(t.id, CSHARP_TEMPLATE)).status).not.toBe("correct");
       if (t.givenCode) expect((await check(t.id, t.givenCode)).status).not.toBe("correct");
     });
   }

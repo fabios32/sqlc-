@@ -5,7 +5,7 @@ import Editor, { loader, type Monaco, type OnMount } from "@monaco-editor/react"
 import type { editor, IDisposable, languages, Position } from "monaco-editor";
 import { defineIdeThemes, ideTheme } from "@/components/editor/themes";
 import { attachLiveDiagnostics, type LintFn } from "@/components/editor/live-diagnostics";
-import type { CodeDiagnostic } from "@/lib/csharp-types";
+import { CSHARP_TEMPLATE, CSHARP_TEMPLATE_CURSOR, type CodeDiagnostic } from "@/lib/csharp-types";
 
 loader.config({ paths: { vs: "/monaco/vs" } });
 
@@ -132,6 +132,8 @@ export function CSharpEditor({ path, defaultValue, onChange, onRun, onCheck, dar
     });
     subRef.current?.dispose();
     subRef.current = attachLiveDiagnostics(ed, monaco, "csharp-compiler", lintRef, diagRef, 800);
+    // Im Grundgerüst gleich im Rumpf von Main weiterschreiben
+    if (ed.getValue() === CSHARP_TEMPLATE) ed.setPosition(CSHARP_TEMPLATE_CURSOR);
     onMountEditor?.(ed, monaco);
   };
 

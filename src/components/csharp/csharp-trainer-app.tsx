@@ -22,7 +22,7 @@ import { csharpHintTitles, TaskPanel } from "@/components/trainer/task-panel";
 import { useProgress } from "@/hooks/use-progress";
 import { useThemeMode } from "@/hooks/use-theme-mode";
 import { ApiError, csharpApi } from "@/lib/api";
-import type { CodeDiagnostic, PublicCSharpLesson } from "@/lib/csharp-types";
+import { CSHARP_TEMPLATE, CSHARP_TEMPLATE_CURSOR, type CodeDiagnostic, type PublicCSharpLesson } from "@/lib/csharp-types";
 import { getTaskProgress, lessonStats } from "@/lib/progress/model";
 import { CSHARP_STORAGE_KEY } from "@/lib/progress/store";
 import { cn } from "@/lib/utils";
@@ -52,7 +52,9 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
   const task = allTasks.find((t) => t.id === activeId) ?? allTasks[0];
   const lesson = lessons.find((l) => l.id === task.lessonId)!;
   const taskProgress = getTaskProgress(progress, task.id);
-  const code = drafts[task.id] ?? taskProgress.lastSql ?? "";
+  // Ohne eigenen Entwurf startet der Editor mit dem Grundgerüst (using System; Program; Main).
+  const saved = drafts[task.id] ?? taskProgress.lastSql;
+  const code = saved && saved.trim() ? saved : CSHARP_TEMPLATE;
   const busy = runState.kind === "loading";
 
   useEffect(() => {
@@ -121,6 +123,7 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
         ed.pushUndoStop();
         ed.executeEdits("trainer", [{ range: model.getFullModelRange(), text }]);
         ed.pushUndoStop();
+        if (text === CSHARP_TEMPLATE) ed.setPosition(CSHARP_TEMPLATE_CURSOR);
         ed.focus();
       }
       setDrafts((d) => ({ ...d, [task.id]: text }));
@@ -286,11 +289,11 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => setEditorText("")}
+                  onClick={() => setEditorText(CSHARP_TEMPLATE)}
                   disabled={busy}
-                  title="Editor leeren (rückgängig mit Strg+Z)"
+                  title="Editor auf das Grundgerüst zurücksetzen (rückgängig mit Strg+Z)"
                 >
-                  <RotateCcw aria-hidden /> Leeren
+                  <RotateCcw aria-hidden /> Zurücksetzen
                 </Button>
                 <span className="ml-auto hidden text-xs text-muted-foreground md:inline">
                   <kbd className="rounded border px-1">Strg</kbd>+<kbd className="rounded border px-1">Enter</kbd> ausführen ·{" "}

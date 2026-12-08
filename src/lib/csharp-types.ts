@@ -74,3 +74,18 @@ export interface CSharpCheckResponse {
   items: CSharpCheckItem[];
   diagnostics: CodeDiagnostic[];
 }
+
+/** Startinhalt des C#-Editors: nur das Grundgerüst mit dem Hauptprogramm. */
+export const CSHARP_TEMPLATE = `using System;
+
+public class Program
+{
+    public static void Main()
+    {
+        
+    }
+}
+`;
+
+/** Zeile/Spalte im Grundgerüst, an der der Cursor anfangs steht (im Rumpf von Main). */
+export const CSHARP_TEMPLATE_CURSOR = { lineNumber: 7, column: 9 };

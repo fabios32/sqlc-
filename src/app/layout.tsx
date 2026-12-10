@@ -4,8 +4,8 @@ import { themeInitScript } from "@/hooks/use-theme-mode";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Übungsplattform · SQL & C#",
-  description: "Interaktive Übungen zu SQL (ByceDB, MySQL) und C# (objektorientierte Programmierung).",
+  title: "Übungsplattform · SQL, C# & Mathe",
+  description: "Interaktive Übungen zu SQL (ByceDB, MySQL), C# (objektorientierte Programmierung) und Mathe (Exponentialfunktionen).",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

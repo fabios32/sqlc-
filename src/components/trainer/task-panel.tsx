@@ -43,6 +43,10 @@ interface Props {
   onHint: (level: number, text: string) => void;
   onSolutionViewed: () => void;
   onInsertSolution: (code: string) => void;
+  /** Eigene Darstellung der Musterlösung (z. B. Mathe mit Formeln) statt Codeblock. */
+  renderSolution?: () => ReactNode;
+  /** Beschriftung des Übernehmen-Knopfs. */
+  insertLabel?: string;
 }
 
 function formatDuration(ms: number): string {
@@ -66,6 +70,8 @@ export function TaskPanel({
   onHint,
   onSolutionViewed,
   onInsertSolution,
+  renderSolution,
+  insertLabel = "In den Editor übernehmen",
 }: Props) {
   const [loadingHint, setLoadingHint] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +81,7 @@ export function TaskPanel({
 
   const revealed = taskProgress.hints.filter(Boolean).length;
   const visibleSolution = solution?.taskId === task.id ? solution.sql : null;
+  const showSolution = solution?.taskId === task.id;
 
   async function nextHint() {
     setLoadingHint(true);
@@ -176,7 +183,7 @@ export function TaskPanel({
               Hinweis {revealed + 1} von {task.hintCount}: {hintTitles[revealed] ?? "anzeigen"}
             </Button>
           )}
-          {revealed >= task.hintCount && !visibleSolution && (
+          {revealed >= task.hintCount && !showSolution && (
             <Button
               variant="ghost"
               size="sm"
@@ -196,17 +203,21 @@ export function TaskPanel({
             {error}
           </p>
         )}
-        {visibleSolution && (
+        {showSolution && (
           <div className="rounded-lg border bg-muted/40 p-3">
             <p className="text-xs font-semibold">Musterlösung</p>
-            <pre className="mt-2 overflow-x-auto rounded bg-background p-2 font-mono text-xs leading-relaxed">
-              {visibleSolution}
-            </pre>
+            {renderSolution ? (
+              <div className="mt-2">{renderSolution()}</div>
+            ) : (
+              <pre className="mt-2 overflow-x-auto rounded bg-background p-2 font-mono text-xs leading-relaxed">
+                {visibleSolution}
+              </pre>
+            )}
             <p className="mt-2 text-xs text-muted-foreground">
               {solutionNote}
             </p>
-            <Button className="mt-2" size="sm" variant="outline" onClick={() => onInsertSolution(visibleSolution)}>
-              In den Editor übernehmen
+            <Button className="mt-2" size="sm" variant="outline" onClick={() => onInsertSolution(visibleSolution ?? "")}>
+              {insertLabel}
             </Button>
           </div>
         )}

@@ -2,20 +2,21 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Code2, Database, Menu, Moon, Sun, Trash2, X } from "lucide-react";
+import { Code2, Database, Menu, Moon, Sigma, Sun, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useThemeMode } from "@/hooks/use-theme-mode";
 import { cn } from "@/lib/utils";
 
-export type Area = "sql" | "csharp";
+export type Area = "sql" | "csharp" | "mathe";
 
 const areas: { id: Area; href: string; label: string; icon: typeof Database }[] = [
   { id: "sql", href: "/sql", label: "SQL", icon: Database },
   { id: "csharp", href: "/csharp", label: "C#", icon: Code2 },
+  { id: "mathe", href: "/mathe", label: "Mathe", icon: Sigma },
 ];
 
 /** Kleines Logo: Eingabeaufforderung als Wortmarke, keine Bildmarke. */
-export function Brand({ className }: { className?: string }) {
+export function Brand({ className, compact = false }: { className?: string; compact?: boolean }) {
   return (
     <Link
       href="/"
@@ -29,7 +30,7 @@ export function Brand({ className }: { className?: string }) {
       <span className="text-primary" aria-hidden>
         &gt;_
       </span>
-      <span>übungen</span>
+      <span className={cn(compact && "hidden sm:inline")}>übungen</span>
     </Link>
   );
 }
@@ -60,7 +61,7 @@ export function AppHeader({ area, solved, total, navOpen, onToggleNav, onReset, 
       >
         {navOpen ? <X /> : <Menu />}
       </Button>
-      <Brand className="mr-3 self-center" />
+      <Brand className="mr-1 self-center sm:mr-3" compact />
       <nav aria-label="Bereich" className="flex items-stretch">
         {areas.map((a) => {
           const active = a.id === area;
@@ -71,7 +72,7 @@ export function AppHeader({ area, solved, total, navOpen, onToggleNav, onReset, 
               href={a.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex items-center gap-1.5 border-x border-transparent px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset",
+                "relative flex items-center gap-1.5 border-x border-transparent px-2 text-sm sm:px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset",
                 active
                   ? "border-border bg-background font-medium text-foreground after:absolute after:inset-x-0 after:top-0 after:h-0.5 after:bg-primary"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground",

@@ -1,0 +1,128 @@
+import type { Difficulty } from "@/lib/types";
+
+/**
+ * Mathe-Lektionen bestehen aus einer Erklärung (Theorie mit Beispielen) und Aufgaben mit Teilaufgaben.
+ * Texte sind einfaches Markdown: Absätze, „- “-Listen, **fett**, $Formel$ (KaTeX) und $$Formel$$ (abgesetzt).
+ */
+
+export interface PlotFn {
+  /** Funktionsterm in der Eingabesyntax, z. B. "2*3^x" oder "e^(x-2)". */
+  expr: string;
+  label?: string;
+  /** Farbe 0–3 (blau, orange, grün, rot). */
+  color?: number;
+  dashed?: boolean;
+}
+
+export interface PlotSpec {
+  x: [number, number];
+  y: [number, number];
+  fns: PlotFn[];
+  points?: { x: number; y: number; label?: string; color?: number }[];
+  /** Waagerechte Asymptoten (gestrichelt). */
+  asymptotes?: number[];
+  /** Beschriftung der Achsen (Standard x und y). */
+  axes?: [string, string];
+  /** Abstand der Gitterlinien in x- und y-Richtung (Standard 1). */
+  step?: [number, number];
+  caption?: string;
+}
+
+export type TheoryBlock =
+  | { kind: "text"; md: string }
+  /** Merkkasten (wichtige Regel). */
+  | { kind: "rule"; title: string; md: string }
+  /** Durchgerechnetes Beispiel. */
+  | { kind: "example"; title: string; md: string }
+  /** Typischer Fehler. */
+  | { kind: "pitfall"; title: string; md: string }
+  | { kind: "plot"; plot: PlotSpec };
+
+interface PartBase {
+  /** Aufgabenstellung des Teils (Markdown). */
+  prompt: string;
+  /** Schritt-für-Schritt-Erklärung, sichtbar nach richtiger Antwort oder in der Musterlösung. */
+  explain: string;
+  /** Typische Fehler mit gezielter Rückmeldung. */
+  mistakes?: { value: number | string; message: string }[];
+}
+
+/** Zahl als Antwort. Eingaben dürfen Rechenausdrücke sein (1/8, 2^-3, ln(5)/ln(2)). */
+export interface NumberPart extends PartBase {
+  kind: "number";
+  answer: number;
+  /** Erwartete Rundung (Nachkommastellen); ohne Angabe muss der Wert (nahezu) exakt stimmen. */
+  digits?: number;
+  /** Alternative relative Toleranz (z. B. 0.01 = 1 %). */
+  rel?: number;
+  unit?: string;
+  /** So würde man die Antwort eintippen (für Musterlösung und Tests). */
+  solution: string;
+}
+
+/** Mehrere Zahlen (z. B. zwei Lösungen einer Gleichung), getrennt durch Semikolon. Reihenfolge egal. */
+export interface SetPart extends PartBase {
+  kind: "set";
+  answer: number[];
+  digits?: number;
+  solution: string;
+}
+
+/** Funktionsterm als Antwort, geprüft durch Einsetzen mehrerer Werte. */
+export interface ExprPart extends PartBase {
+  kind: "expr";
+  /** Erwarteter Term in Eingabesyntax. */
+  answer: string;
+  /** Variable der Funktion (Anzeige): x oder t. */
+  variable?: "x" | "t";
+  /** Relative Toleranz beim Vergleich (z. B. 0.005 bei gerundeten Faktoren). Standard 1e-6. */
+  rel?: number;
+  /** Prüfstellen; Standard -2 … 3. */
+  samples?: number[];
+  solution: string;
+}
+
+/** Auswahl aus festen Möglichkeiten. */
+export interface ChoicePart extends PartBase {
+  kind: "choice";
+  options: string[];
+  answer: number;
+}
+
+export type MathPart = NumberPart | SetPart | ExprPart | ChoicePart;
+
+export interface MathTaskDef {
+  order: number;
+  title: string;
+  difficulty: Difficulty;
+  topics: string[];
+  /** Einleitung / Situation (Markdown). */
+  intro: string;
+  plot?: PlotSpec;
+  parts: MathPart[];
+  /** Gestufte Hinweise (meist 3). */
+  hints: string[];
+}
+
+export interface MathTask extends MathTaskDef {
+  id: string;
+  lessonId: string;
+  hintCount: number;
+}
+
+export interface MathLesson {
+  id: string;
+  order: number;
+  /** z. B. „M3“. */
+  label: string;
+  title: string;
+  subtitle: string;
+  theory: TheoryBlock[];
+  tasks: MathTask[];
+}
+
+export function defineMathTasks(lessonId: string, tasks: MathTaskDef[]): MathTask[] {
+  return tasks.map((t) => ({ ...t, id: `${lessonId}-task-${t.order}`, lessonId, hintCount: t.hints.length }));
+}
+
+export const PART_LETTERS = "abcdefghijklmnop";

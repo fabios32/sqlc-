@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { BookOpen, ChevronRight } from "lucide-react";
 import { getTaskProgress, lessonStats, type ProgressState } from "@/lib/progress/model";
 import { cn } from "@/lib/utils";
 import { StatusIcon, statusLabel } from "./status-icon";
@@ -14,6 +14,8 @@ export interface SidebarLesson {
   label?: string;
   title: string;
   tasks: { id: string; order: number; title: string }[];
+  /** Optionaler Eintrag „Erklärung“ vor den Aufgaben (Kennung für onSelect). */
+  theoryId?: string;
 }
 
 interface Props {
@@ -28,7 +30,7 @@ interface Props {
  * so bleibt die Liste auch mit vielen Lektionen übersichtlich.
  */
 export function LessonSidebar({ lessons, progress, activeTaskId, onSelect }: Props) {
-  const activeLesson = lessons.find((l) => l.tasks.some((t) => t.id === activeTaskId))?.id;
+  const activeLesson = lessons.find((l) => l.theoryId === activeTaskId || l.tasks.some((t) => t.id === activeTaskId))?.id;
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const isOpen = (id: string) => open[id] ?? id === activeLesson;
 
@@ -74,6 +76,25 @@ export function LessonSidebar({ lessons, progress, activeTaskId, onSelect }: Pro
             </h2>
             {expanded && (
               <ul id={`${lesson.id}-tasks`} className="mb-1 flex flex-col">
+                {lesson.theoryId && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => onSelect(lesson.theoryId!)}
+                      aria-current={lesson.theoryId === activeTaskId ? "page" : undefined}
+                      className={cn(
+                        "relative flex h-7 w-full items-center gap-2 pr-2 pl-7 text-left",
+                        "hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset",
+                        lesson.theoryId === activeTaskId &&
+                          "bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-primary hover:bg-sidebar-accent",
+                      )}
+                    >
+                      <BookOpen className="size-3.5 text-primary" aria-hidden />
+                      <span className="w-8 shrink-0" aria-hidden />
+                      <span className="truncate">Erklärung</span>
+                    </button>
+                  </li>
+                )}
                 {lesson.tasks.map((task) => {
                   const status = getTaskProgress(progress, task.id).status;
                   const active = task.id === activeTaskId;

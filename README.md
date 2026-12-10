@@ -1,8 +1,9 @@
-# Übungsplattform SQL & C#
+# Übungsplattform SQL, C# & Mathe
 
-Interaktive Übungsplattform im Browser mit zwei Bereichen, die auf der Startseite ausgewählt werden:
+Interaktive Übungsplattform im Browser mit drei Bereichen, die auf der Startseite ausgewählt werden:
 - **SQL** (`/sql`): Abfragen laufen gegen eine echte MySQL-Datenbank (ByceDB), das Ergebnis wird automatisch geprüft.
 - **C#** (`/csharp`): objektorientierte Programmierung. Der Code wird mit dem echten C#-Compiler (Roslyn) übersetzt, ausgeführt und mit verborgenen Tests geprüft.
+- **Mathe** (`/mathe`): Exponentialfunktionen und Logarithmen. Jede Lektion beginnt mit einer Erklärung (Regeln, Beispiele, typische Fehler, Graphen); die Aufgaben werden direkt im Browser geprüft.
 
 In beiden Editoren werden Fehler schon beim Tippen **rot unterstrichen**, fragwürdiger Code gelb (siehe „Fehlermarkierungen“).
 
@@ -30,6 +31,22 @@ Die Bezeichnungen folgen dem Unterricht. Zu OOP 2 liegt kein Material vor, desha
 | OOP 5 | Methoden | Methoden mit Parametern und Rückgabewerten (z. B. `bool` als Erfolgsmeldung) |
 
 Aufgaben, die im Unterricht mit Windows Forms gelöst werden, sind als Konsolenprogramm bzw. als Klassen umgesetzt, die automatisch getestet werden.
+
+### Mathe-Lektionen
+
+Passend zur Checkliste der 2. Klassenarbeit (Exponentialfunktionen). Die Aufgaben sind eigene Aufgaben im Stil des Unterrichts, nicht aus dem Schulbuch abgeschrieben.
+
+| Lektion | Thema | Inhalte |
+| --- | --- | --- |
+| M1 | Potenzen und Wurzeln | Potenzgesetze, negative und rationale Exponenten |
+| M2 | Lineares und exponentielles Wachstum | Differenzen/Quotienten in Tabellen, Wachstumsfaktor aus Prozent, Funktionsterm aufstellen |
+| M3 | Exponentialfunktionen | f(x) = a · qˣ, Einfluss von a und q, Spiegelung, Term aus Graph und aus zwei Punkten |
+| M4 | e-Funktion und Transformationen | eulersche Zahl, Verschieben, Strecken, Spiegeln, Asymptote, y-Achsenabschnitt |
+| M5 | Logarithmen | Definition, ln und lg, Logarithmusgesetze, Basiswechsel, Ablesen am Graphen |
+| M6 | Exponentialgleichungen | Exponentenvergleich, Logarithmieren, e-Gleichungen, Substitution, unlösbare Gleichungen |
+| M7 | Wachstum und Zerfall | Zinsen, Bestände, Verdopplungs- und Halbwertszeit, Wachstumskonstante k = ln(q) |
+
+**Antworten eingeben:** Zahlen mit Komma oder Punkt; Rechenausdrücke sind erlaubt (`1/8`, `2^-3`, `ln(5)/ln(2)`, `log_2(8)`, `sqrt(2)`, `root(3; 8)`, `e`, `π`). Funktionsterme werden durch Einsetzen mehrerer Werte geprüft, daher zählt jede gleichwertige Schreibweise. Mehrere Lösungen werden mit Semikolon getrennt, „keine“ steht für eine leere Lösungsmenge. Unter jedem Feld zeigt eine Vorschau, wie die Eingabe verstanden wird.
 
 ## Starten
 
@@ -261,6 +278,16 @@ Bestehende Lektionen bleiben dabei unverändert. Neue Lektionen kommen nur aus v
    - Namen von Klassen, Eigenschaften und Methoden im Text genau vorgeben, damit die Prüfung sie findet.
 2. **Registrieren:** in `src/server/csharp/lessons/index.ts` im Array `csharpLessons` eintragen.
 3. **Kontrollieren:** In `tests/csharp.test.ts` die erwarteten Lektionen anpassen und falsche Varianten ergänzen, dann `npm test`, `npm run typecheck`, `npm run lint`.
+
+## Neue Mathe-Lektion hinzufügen
+
+1. **Lektionsdatei anlegen:** `src/lib/math/lessons/mN-thema.ts` nach dem Muster der bestehenden Dateien. Texte sind einfaches Markdown mit Formeln in `$…$` bzw. `$$…$$` (KaTeX); ``md`…` `` (= `String.raw`) erspart das Verdoppeln der Backslashes.
+   - `theory`: Blöcke `text`, `rule` (Merke), `example`, `pitfall` (Vorsicht) und `plot` (Graph: Bereich, Funktionsterme, Punkte, Asymptoten).
+   - `tasks` mit `defineMathTasks("mN", [...])`: Einleitung, optional `plot`, Teilaufgaben und `hints`.
+   - Teilaufgaben: `number` (Zahl, optional `digits` für die geforderte Rundung), `set` (mehrere Lösungen), `expr` (Funktionsterm) oder `choice` (Auswahl). Jede hat eine Erklärung `explain` und optional `mistakes` mit gezielter Rückmeldung für typische Fehler.
+   - Erwartete Werte am besten berechnen lassen (z. B. `answer: Math.log(2) / Math.log(1.05)`), dann stimmen sie sicher.
+2. **Registrieren:** in `src/lib/math/lessons/index.ts` im Array `mathLessons` eintragen.
+3. **Kontrollieren:** `npm test` prüft automatisch, dass jede Musterlösung als richtig erkannt wird, typische Fehler als falsch gelten und alle Formeln fehlerfrei gerendert werden.
 
 ## Online veröffentlichen (Vercel, TiDB Cloud, Render)
 

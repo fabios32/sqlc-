@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Code2, Database, Moon, Sun } from "lucide-react";
+import { ChevronRight, Code2, Database, Moon, Sigma, Sun } from "lucide-react";
 import { Brand, StatusBar } from "@/components/layout/app-chrome";
 import { Button } from "@/components/ui/button";
 import { useThemeMode } from "@/hooks/use-theme-mode";
 import { emptyProgress, lessonStats, type ProgressState } from "@/lib/progress/model";
-import { CSHARP_STORAGE_KEY, LocalStorageProgressStore, STORAGE_KEY } from "@/lib/progress/store";
+import { CSHARP_STORAGE_KEY, LocalStorageProgressStore, MATH_STORAGE_KEY, STORAGE_KEY } from "@/lib/progress/store";
 import { cn } from "@/lib/utils";
 
 interface LessonSummary {
@@ -79,9 +79,9 @@ function TrackRow({ track }: { track: Track }) {
   );
 }
 
-export function StartScreen({ sql, csharp }: { sql: LessonSummary[]; csharp: LessonSummary[] }) {
+export function StartScreen({ sql, csharp, mathe }: { sql: LessonSummary[]; csharp: LessonSummary[]; mathe: LessonSummary[] }) {
   const { dark, toggle } = useThemeMode();
-  const [progress, setProgress] = useState({ sql: emptyProgress(), csharp: emptyProgress() });
+  const [progress, setProgress] = useState({ sql: emptyProgress(), csharp: emptyProgress(), mathe: emptyProgress() });
 
   useEffect(() => {
     // Fortschritt erst nach dem Mounten lesen (Hydration-sicher)
@@ -89,6 +89,7 @@ export function StartScreen({ sql, csharp }: { sql: LessonSummary[]; csharp: Les
     setProgress({
       sql: new LocalStorageProgressStore(undefined, STORAGE_KEY).load(),
       csharp: new LocalStorageProgressStore(undefined, CSHARP_STORAGE_KEY).load(),
+      mathe: new LocalStorageProgressStore(undefined, MATH_STORAGE_KEY).load(),
     });
   }, []);
 
@@ -110,6 +111,15 @@ export function StartScreen({ sql, csharp }: { sql: LessonSummary[]; csharp: Les
       description: "Klassen, Eigenschaften, Konstruktoren und Methoden programmieren. Der Code wird übersetzt, ausgeführt und automatisch getestet.",
       lessons: csharp,
       progress: progress.csharp,
+    },
+    {
+      href: "/mathe",
+      icon: Sigma,
+      name: "Mathe",
+      context: "Exponentialfunktionen · Logarithmen",
+      description: "Jede Lektion beginnt mit einer Erklärung mit Beispielen. Danach folgen Aufgaben mit sofortiger Rückmeldung, Hinweisen und Rechenweg.",
+      lessons: mathe,
+      progress: progress.mathe,
     },
   ];
 
@@ -142,7 +152,7 @@ export function StartScreen({ sql, csharp }: { sql: LessonSummary[]; csharp: Les
           Der Fortschritt wird für jeden Bereich getrennt in diesem Browser gespeichert.
         </p>
       </main>
-      <StatusBar left={<span>bereit</span>} right={<span>SQL · C#</span>} />
+      <StatusBar left={<span>bereit</span>} right={<span>SQL · C# · Mathe</span>} />
     </div>
   );
 }

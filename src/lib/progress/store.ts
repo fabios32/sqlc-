@@ -21,6 +21,8 @@ export interface KeyValueStorage {
 export const STORAGE_KEY = "sql-trainer:progress:v1";
 /** Eigener Speicher für den C#-Bereich (getrennter Fortschritt). */
 export const CSHARP_STORAGE_KEY = "sql-trainer:csharp-progress:v1";
+/** Eigener Speicher für den Mathe-Bereich. */
+export const MATH_STORAGE_KEY = "sql-trainer:math-progress:v1";
 
 export class LocalStorageProgressStore implements ProgressStore {
   constructor(

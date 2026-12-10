@@ -28,6 +28,27 @@ export interface PlotSpec {
   caption?: string;
 }
 
+/** Funktion auf dem Zeichenbrett. */
+export interface BoardFnSpec {
+  expr: string;
+  color?: number;
+  locked?: boolean;
+  dashed?: boolean;
+  label?: string;
+}
+
+export interface ParamRange {
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+}
+
+export interface BoardViewSpec {
+  x: [number, number];
+  y: [number, number];
+}
+
 export type TheoryBlock =
   | { kind: "text"; md: string }
   /** Merkkasten (wichtige Regel). */
@@ -36,7 +57,11 @@ export type TheoryBlock =
   | { kind: "example"; title: string; md: string }
   /** Typischer Fehler. */
   | { kind: "pitfall"; title: string; md: string }
-  | { kind: "plot"; plot: PlotSpec };
+  | { kind: "plot"; plot: PlotSpec }
+  /** Alltagsnahe Erklärung in einfachen Worten: Worum geht es, wozu braucht man das? */
+  | { kind: "idea"; title: string; md: string }
+  /** Interaktiver Graph mit Schiebereglern („Ausprobieren“, wie in GeoGebra). */
+  | { kind: "explore"; title: string; md: string; fns: BoardFnSpec[]; params: Record<string, ParamRange>; view: BoardViewSpec };
 
 interface PartBase {
   /** Aufgabenstellung des Teils (Markdown). */
@@ -89,7 +114,31 @@ export interface ChoicePart extends PartBase {
   answer: number;
 }
 
-export type MathPart = NumberPart | SetPart | ExprPart | ChoicePart;
+/** Graph zeichnen: Punkte an vorgegebenen x-Stellen ins Koordinatensystem setzen. */
+export interface PointsPart extends PartBase {
+  kind: "points";
+  /** Die Funktion, deren Graph gezeichnet werden soll (wird erst nach dem Lösen angezeigt). */
+  fn: string;
+  xs: number[];
+  /** Raster beim Setzen [x, y]. */
+  snap: [number, number];
+  view: BoardViewSpec;
+  /** Erlaubte Abweichung in y (Standard: 0,75 · Raster). */
+  tol?: number;
+}
+
+/** Schieberegler so einstellen, dass der eigene Graph auf dem Zielgraphen liegt. */
+export interface SliderPart extends PartBase {
+  kind: "slider";
+  /** Term mit Parametern, z. B. "a*e^(x-c)+d". */
+  template: string;
+  params: Record<string, ParamRange>;
+  /** Zielwerte der Parameter (bestimmen den gestrichelten Zielgraphen). */
+  target: Record<string, number>;
+  view: BoardViewSpec;
+}
+
+export type MathPart = NumberPart | SetPart | ExprPart | ChoicePart | PointsPart | SliderPart;
 
 export interface MathTaskDef {
   order: number;

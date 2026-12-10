@@ -11,6 +11,30 @@ export const m3: MathLesson = {
   subtitle: "f(x) = a · qˣ, Graphen, Term aus Graph und Punkten",
   theory: [
     {
+      kind: "idea",
+      title: "Die Funktion als Rezept",
+      md: md`$f(x) = a \cdot q^x$ ist wie ein Rezept mit zwei Zutaten:
+1. **Starte bei $a$.** Das ist der Wert bei $x = 0$ – dort schneidet der Graph die y-Achse.
+2. **Geh einen Schritt nach rechts → mal $q$.** Einen Schritt nach links → durch $q$.
+
+Beispiel $f(x) = 3 \cdot 2^x$:
+$$\begin{array}{c|c|c|c|c|c}
+x & -1 & 0 & 1 & 2 & 3\\ \hline
+f(x) & 1{,}5 & 3 & 6 & 12 & 24
+\end{array}$$
+Mehr braucht man nicht, um den Graphen zu zeichnen: Wertetabelle machen, Punkte eintragen, glatt verbinden.
+
+**Warum berührt der Graph die x-Achse nie?** Man teilt immer weiter durch $q$: 3 → 1,5 → 0,75 → 0,375 … Die Werte werden winzig, aber nie 0.`,
+    },
+    {
+      kind: "explore",
+      title: "a und q verändern",
+      md: md`Ziehen Sie an den Reglern und beobachten Sie: $a$ bestimmt, wo der Graph die y-Achse schneidet. $q$ bestimmt, ob er steigt ($q > 1$) oder fällt ($q < 1$). Was passiert bei $a < 0$?`,
+      fns: [{ expr: "a*q^x", label: "f(x) =" }],
+      params: { a: { min: -4, max: 4, step: 0.5, value: 1 }, q: { min: 0.1, max: 3, step: 0.1, value: 2 } },
+      view: { x: [-4, 4], y: [-5, 8] },
+    },
+    {
       kind: "rule",
       title: "Exponentialfunktion",
       md: md`Eine Funktion der Form
@@ -364,6 +388,43 @@ Allgemein: Liegen die Punkte $n$ Schritte auseinander, ist $q^n = \frac{y_2}{y_1
         "Setzen Sie im Zweifel konkrete Werte ein, z. B. x = 0 und x = 1.",
         "Jede Potenz qˣ mit q > 0 ist positiv. Das Vorzeichen von a entscheidet, ob der Graph oben oder unten liegt.",
         "q⁰ = 1 für jedes q.",
+      ],
+    },
+    {
+      order: 8,
+      title: "Graph zeichnen und anpassen",
+      difficulty: "medium",
+      topics: ["Graph zeichnen", "Wertetabelle", "Schieberegler"],
+      intro: md`Hier zeichnen Sie selbst – wie im Heft, nur am Bildschirm.`,
+      parts: [
+        {
+          kind: "points",
+          prompt: md`Zeichnen Sie den Graphen von $f(x) = 0{,}5 \cdot 2^x$. Berechnen Sie dazu die Funktionswerte und setzen Sie die Punkte bei $x = -1;\ 0;\ 1;\ 2;\ 3$.`,
+          fn: "0,5*2^x",
+          xs: [-1, 0, 1, 2, 3],
+          snap: [1, 0.25],
+          view: { x: [-3, 4], y: [-1, 5] },
+          explain: md`Startwert $f(0) = 0{,}5$, dann bei jedem Schritt nach rechts mal 2:
+$$\begin{array}{c|c|c|c|c|c}
+x & -1 & 0 & 1 & 2 & 3\\ \hline
+f(x) & 0{,}25 & 0{,}5 & 1 & 2 & 4
+\end{array}$$`,
+        },
+        {
+          kind: "slider",
+          prompt: md`Stellen Sie $a$ und $q$ so ein, dass Ihr Graph (blau) genau auf der gestrichelten Zielkurve liegt.`,
+          template: "a*q^x",
+          params: { a: { min: -4, max: 4, step: 0.5, value: 1 }, q: { min: 0.25, max: 3, step: 0.25, value: 1.5 } },
+          target: { a: 3, q: 0.5 },
+          view: { x: [-3, 4], y: [-1, 7] },
+          explain: md`Die Zielkurve schneidet die y-Achse bei 3, also $a = 3$. Einen Schritt nach rechts halbiert sich der Wert (3 → 1,5), also $q = 0{,}5$:
+$$f(x) = 3 \cdot 0{,}5^x$$`,
+        },
+      ],
+      hints: [
+        "Fangen Sie bei x = 0 an: Dort ist der Funktionswert gleich a.",
+        "Für jeden Schritt nach rechts wird mit q multipliziert, nach links durch q geteilt.",
+        "Bei b): Schnittpunkt mit der y-Achse ablesen → a; Verhältnis von f(1) zu f(0) → q.",
       ],
     },
   ]),

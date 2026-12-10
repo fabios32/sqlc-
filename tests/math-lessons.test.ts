@@ -1,7 +1,7 @@
 import katex from "katex";
 import { describe, expect, test } from "vitest";
 import { checkPart, checkTask, solutionInput } from "@/lib/math/check";
-import { parse } from "@/lib/math/expr";
+import { evaluate, parse } from "@/lib/math/expr";
 import { allMathTasks, mathLessons } from "@/lib/math/lessons";
 import type { MathPart, PlotSpec } from "@/lib/math/types";
 
@@ -27,6 +27,14 @@ describe("Mathe-Lektionen", () => {
       for (const b of lesson.theory) {
         if (b.kind === "plot") plotParses(b.plot);
         else renderAll(b.md);
+        if (b.kind === "explore") {
+          for (const f of b.fns) {
+            const node = parse(f.expr, { params: true });
+            const vars = Object.fromEntries(Object.entries(b.params).map(([k, v]) => [k, v.value]));
+            // Jeder Buchstabe im Term braucht einen Regler (sonst wäre der Graph leer)
+            expect(Number.isFinite(evaluate(node, { ...vars, x: 1.5, t: 1.5 })), f.expr).toBe(true);
+          }
+        }
       }
     });
   }
@@ -65,6 +73,32 @@ describe("Mathe-Lektionen", () => {
       });
     });
   }
+});
+
+describe("Zeichenaufgaben", () => {
+  const pts = { kind: "points", prompt: "", explain: "", fn: "0,5*2^x", xs: [0, 1, 2], snap: [1, 0.25], view: { x: [-3, 4], y: [-1, 5] } } satisfies MathPart;
+  test("Punkte", () => {
+    expect(checkPart(pts, "[[0,0.5],[1,1],[2,2]]").status).toBe("correct");
+    expect(checkPart(pts, "[[0,0.5],[1,1]]").message).toMatch(/fehlt noch der Punkt bei x = 2/);
+    expect(checkPart(pts, "[[0,0.5],[1,1.5],[2,2]]").message).toMatch(/x = 1 zu hoch/);
+    expect(checkPart(pts, "[]").status).toBe("empty");
+  });
+  const sl = {
+    kind: "slider", prompt: "", explain: "", template: "a*e^(x-c)+d",
+    params: { a: { min: -3, max: 3, step: 0.5, value: 1 }, c: { min: -3, max: 3, step: 0.5, value: 0 }, d: { min: -3, max: 3, step: 0.5, value: 0 } },
+    target: { a: -1, c: 1, d: 2 }, view: { x: [-4, 5], y: [-5, 5] },
+  } satisfies MathPart;
+  test("Schieberegler", () => {
+    expect(checkPart(sl, JSON.stringify({ a: -1, c: 1, d: 2 })).status).toBe("correct");
+    expect(checkPart(sl, JSON.stringify({ a: -1, c: 1, d: 1.5 })).status).toBe("wrong");
+    expect(checkPart(sl, JSON.stringify({ d: 2 })).status).toBe("wrong");
+    expect(checkPart(sl, undefined).status).toBe("empty");
+  });
+  test("Parameter im Parser", () => {
+    expect(evaluate(parse("a*q^x", { params: true }), { a: 3, q: 2, x: 2 })).toBe(12);
+    expect(evaluate(parse("log_b(x)", { params: true }), { b: 2, x: 8 })).toBeCloseTo(3);
+    expect(() => parse("a*x")).toThrow();
+  });
 });
 
 describe("Antwortprüfung", () => {

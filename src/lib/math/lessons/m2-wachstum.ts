@@ -11,6 +11,17 @@ export const m2: MathLesson = {
   subtitle: "Differenzen und Quotienten, Wachstumsfaktor, Prozent",
   theory: [
     {
+      kind: "idea",
+      title: "Plus oder mal?",
+      md: md`Stell dir zwei Arten vor, wie etwas größer werden kann:
+- **Linear – wie ein Sparschwein:** Jede Woche kommen **5 € dazu**. 10 → 15 → 20 → 25 … Es wird immer **dieselbe Zahl addiert**.
+- **Exponentiell – wie ein Gerücht:** Jeder, der es kennt, erzählt es jeden Tag zwei Leuten weiter. 1 → 3 → 9 → 27 … Es wird immer **mit derselben Zahl multipliziert**.
+
+Am Anfang sehen beide harmlos aus. Aber exponentielles Wachstum wird immer schneller, weil es auf den **aktuellen** Bestand aufbaut – je mehr schon da ist, desto mehr kommt dazu. Deshalb überholt es lineares Wachstum irgendwann immer.
+
+**Die eine Frage, die du dir bei jeder Aufgabe stellst:** Kommt pro Schritt immer **gleich viel dazu** (linear) oder wird es immer **gleich oft so viel** (exponentiell)?`,
+    },
+    {
       kind: "text",
       md: md`Viele Vorgänge verändern sich Schritt für Schritt – pro Minute, Tag oder Jahr. Die zwei wichtigsten Arten:`,
     },

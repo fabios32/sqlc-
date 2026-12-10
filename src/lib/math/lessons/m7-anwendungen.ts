@@ -12,6 +12,26 @@ export const m7: MathLesson = {
   subtitle: "Zinsen, Bestände, Verdopplungs- und Halbwertszeit, e-Form",
   theory: [
     {
+      kind: "idea",
+      title: "Jede Textaufgabe in 3 Schritten",
+      md: md`Fast alle Anwendungsaufgaben laufen gleich ab:
+1. **Übersetzen:** Startwert $a$ und Faktor $q$ aus dem Text holen. „wächst um 4 %“ → $q = 1{,}04$; „nimmt um 4 % ab“ → $q = 0{,}96$; „verdoppelt sich“ → $q = 2$.
+2. **Aufschreiben:** $f(t) = a \cdot q^t$.
+3. **Frage erkennen:**
+   - Gefragt ist ein **Wert** („Wie viel nach 5 Jahren?“) → $t$ **einsetzen**.
+   - Gefragt ist eine **Zeit** („Wann sind es 1000?“) → **Gleichung lösen** wie in M6, mit Logarithmus.
+
+**Warum ist die Halbwertszeit immer gleich?** Weil in jedem Zeitschritt mit demselben $q$ multipliziert wird. Ob 100 g oder 2 g: Bis zur Hälfte braucht es gleich viele Schritte.`,
+    },
+    {
+      kind: "explore",
+      title: "Startwert und Prozentsatz",
+      md: md`$a$ ist der Bestand zu Beginn, $p$ die prozentuale Änderung pro Zeiteinheit (negativ = Abnahme). Fahren Sie mit der Maus über die Kurve, um Werte abzulesen.`,
+      fns: [{ expr: "a*(1+p/100)^t", label: "f(t) =" }],
+      params: { a: { min: 10, max: 100, step: 10, value: 50 }, p: { min: -30, max: 30, step: 1, value: 10 } },
+      view: { x: [-1, 15], y: [-10, 200] },
+    },
+    {
       kind: "rule",
       title: "Das Modell",
       md: md`Exponentielles Wachstum oder exponentielle Abnahme beschreibt man mit

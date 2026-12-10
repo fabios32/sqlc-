@@ -1,5 +1,6 @@
 import { evaluate, hasVariable, type Node, parse, ParseError } from "./expr";
-import type { ExprPart, MathPart, MathTask, NumberPart, SetPart } from "./types";
+import type { ExprPart, MathPart, MathTask, NumberPart, PointsPart, SetPart, SliderPart } from "./types";
+import { formatNumber } from "./expr";
 
 export type PartStatus = "correct" | "wrong" | "invalid" | "empty";
 
@@ -131,6 +132,58 @@ function checkExpr(part: ExprPart, input: string): PartResult {
   return { status: "wrong", message: "Der Term beschreibt eine andere Funktion. Prüfen Sie ihn mit einem Punkt aus der Aufgabe." };
 }
 
+function checkPoints(part: PointsPart, input: string): PartResult {
+  let pts: [number, number][];
+  try {
+    pts = JSON.parse(input);
+    if (!Array.isArray(pts)) throw new Error();
+  } catch {
+    return { status: "empty" };
+  }
+  if (!pts.length) return { status: "empty" };
+  const fn = parse(part.fn);
+  const tol = part.tol ?? part.snap[1] * 0.75 + 1e-9;
+  const missing: number[] = [];
+  const wrong: string[] = [];
+  for (const x of part.xs) {
+    const p = pts.find((q) => Math.abs(q[0] - x) < 1e-9);
+    if (!p) {
+      missing.push(x);
+      continue;
+    }
+    const y = evaluate(fn, { x, t: x });
+    if (Math.abs(p[1] - y) > tol) wrong.push(`bei x = ${formatNumber(x, 2)} ${p[1] > y ? "zu hoch" : "zu tief"}`);
+  }
+  if (!missing.length && !wrong.length) return { status: "correct" };
+  if (wrong.length) return { status: "wrong", message: `Der Punkt liegt ${wrong.join(", ")}. Berechnen Sie den Funktionswert an dieser Stelle.` };
+  return { status: "wrong", message: `Es fehl${missing.length === 1 ? "t noch der Punkt" : "en noch Punkte"} bei x = ${missing.map((x) => formatNumber(x, 2)).join("; ")}.` };
+}
+
+function checkSlider(part: SliderPart, input: string): PartResult {
+  let values: Record<string, number>;
+  try {
+    values = JSON.parse(input);
+  } catch {
+    return { status: "empty" };
+  }
+  const node = parse(part.template, { params: true });
+  const [x0, x1] = part.view.x;
+  let worst = 0;
+  for (let i = 0; i <= 20; i++) {
+    const x = x0 + ((x1 - x0) * i) / 20;
+    const e = evaluate(node, { ...part.target, x, t: x });
+    const u = evaluate(node, { ...Object.fromEntries(Object.entries(part.params).map(([k, v]) => [k, v.value])), ...values, x, t: x });
+    if (!Number.isFinite(e)) continue;
+    if (!Number.isFinite(u)) return { status: "wrong", message: "Ihr Graph passt noch nicht zum Zielgraphen." };
+    worst = Math.max(worst, Math.abs(u - e) / Math.max(1, Math.abs(e)));
+  }
+  if (worst < 1e-6) return { status: "correct" };
+  return {
+    status: "wrong",
+    message: "Ihr Graph liegt noch nicht auf dem gestrichelten Zielgraphen. Vergleichen Sie Schnittpunkt mit der y-Achse, Asymptote und Richtung.",
+  };
+}
+
 export function checkPart(part: MathPart, input: string | number | undefined): PartResult {
   if (part.kind === "choice") {
     if (typeof input !== "number") return { status: "empty" };
@@ -145,6 +198,10 @@ export function checkPart(part: MathPart, input: string | number | undefined): P
       return checkSet(part, text);
     case "expr":
       return checkExpr(part, text);
+    case "points":
+      return checkPoints(part, text);
+    case "slider":
+      return checkSlider(part, text);
   }
 }
 
@@ -157,5 +214,34 @@ export function checkTask(task: MathTask, answers: Answers): { results: PartResu
 
 /** Musterantwort eines Teils, wie sie eingegeben würde. */
 export function solutionInput(part: MathPart): string | number {
-  return part.kind === "choice" ? part.answer : part.solution;
+  switch (part.kind) {
+    case "choice":
+      return part.answer;
+    case "points": {
+      const fn = parse(part.fn);
+      return JSON.stringify(part.xs.map((x) => [x, evaluate(fn, { x, t: x })]));
+    }
+    case "slider":
+      return JSON.stringify(part.target);
+    default:
+      return part.solution;
+  }
+}
+
+/** Lesbare Musterantwort für die Lösungsanzeige. */
+export function solutionText(part: MathPart): string {
+  switch (part.kind) {
+    case "choice":
+      return part.options[part.answer];
+    case "points": {
+      const fn = parse(part.fn);
+      return part.xs.map((x) => `(${formatNumber(x, 2)} | ${formatNumber(evaluate(fn, { x, t: x }), 2)})`).join("  ");
+    }
+    case "slider":
+      return Object.entries(part.target)
+        .map(([k, v]) => `${k} = ${formatNumber(v, 2)}`)
+        .join(", ");
+    default:
+      return part.solution;
+  }
 }

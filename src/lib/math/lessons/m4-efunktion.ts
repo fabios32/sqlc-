@@ -10,10 +10,34 @@ export const m4: MathLesson = {
   subtitle: "Eulersche Zahl, Strecken, Spiegeln, Verschieben",
   theory: [
     {
+      kind: "idea",
+      title: "Was ist an e besonders?",
+      md: md`$e$ ist einfach eine **Zahl**, ungefähr $2{,}718$ – so wie $\pi \approx 3{,}14$. Die Funktion $e^x$ funktioniert genau wie $2^x$ oder $3^x$, nur mit $2{,}718$ als Basis. Sie liegt also zwischen diesen beiden Graphen.
+
+**Woher kommt e?** Stell dir eine Bank vor, die 100 % Zinsen pro Jahr zahlt. Zahlt sie einmal im Jahr aus, hast du am Ende das 2-Fache. Zahlt sie monatlich je $\frac{100}{12}\,\%$, wird es etwas mehr ($\approx 2{,}61$-fach), täglich noch etwas mehr ($\approx 2{,}71$-fach). Zahlt sie in jedem Augenblick aus, landet man genau bei $e \approx 2{,}718$-fach. $e$ ist also der Faktor für **gleichmäßiges, ununterbrochenes Wachstum** – deshalb taucht es in Natur und Technik überall auf.
+
+**Transformationen in einem Satz:** Was **außen** passiert (vor dem $e$ oder hinten dran), wirkt auf die **y-Richtung** – ganz normal. Was **im Exponenten** passiert, wirkt auf die **x-Richtung** – und zwar **umgekehrt**: $x - 2$ heißt 2 nach **rechts**.`,
+    },
+    {
+      kind: "explore",
+      title: "Transformationen ausprobieren",
+      md: md`Die gestrichelte Linie ist $e^x$. Verändern Sie $a$ (Streckung/Spiegelung), $c$ (links/rechts) und $d$ (oben/unten) und achten Sie auf die Asymptote: Sie liegt immer bei $y = d$.`,
+      fns: [
+        { expr: "e^x", label: "e^x", dashed: true, color: 1 },
+        { expr: "a*e^(x-c)+d", label: "g(x) =", color: 0 },
+      ],
+      params: {
+        a: { min: -3, max: 3, step: 0.5, value: 1 },
+        c: { min: -3, max: 3, step: 0.5, value: 0 },
+        d: { min: -3, max: 3, step: 0.5, value: 0 },
+      },
+      view: { x: [-5, 5], y: [-5, 7] },
+    },
+    {
       kind: "rule",
       title: "Die eulersche Zahl e",
-      md: md`$$e = \lim_{n \to \infty}\left(1 + \frac{1}{n}\right)^n \approx 2{,}71828\ldots$$
-$e$ ist – wie $\pi$ – eine irrationale Zahl mit unendlich vielen Nachkommastellen. Die Funktion
+      md: md`$$e \approx 2{,}71828\ldots$$
+$e$ ist – wie $\pi$ – eine feste Zahl mit unendlich vielen Nachkommastellen. Die Funktion
 $$f(x) = e^x$$
 heißt **natürliche Exponentialfunktion** (e-Funktion). Sie ist eine ganz normale Exponentialfunktion mit $q = e$:
 - $D = \mathbb{R}$, $W = \mathbb{R}^+$, Schnittpunkt mit der y-Achse $P(0 \mid 1)$
@@ -321,6 +345,50 @@ Mehrere Änderungen kombiniert: $g(x) = a \cdot e^{x - c} + d$.`,
         "Potenzgesetz: e^(x + c) = e^c · e^x.",
         "Der Faktor vor e^x ist also e hoch die Zahl, die im Exponenten zu x addiert wird.",
         "e^(x − 2) = e^(−2) · e^x.",
+      ],
+    },
+    {
+      order: 7,
+      title: "Graph mit Reglern nachbauen",
+      difficulty: "medium",
+      topics: ["Transformationen", "Asymptote", "Schieberegler"],
+      intro: md`Die Funktion hat die Form $g(x) = a \cdot e^{x - c} + d$.`,
+      parts: [
+        {
+          kind: "slider",
+          prompt: md`Stellen Sie $a$, $c$ und $d$ so ein, dass Ihr Graph genau auf dem gestrichelten Zielgraphen liegt.`,
+          template: "a*e^(x-c)+d",
+          params: {
+            a: { min: -3, max: 3, step: 0.5, value: 1 },
+            c: { min: -3, max: 3, step: 0.5, value: 0 },
+            d: { min: -3, max: 3, step: 0.5, value: 0 },
+          },
+          target: { a: -1, c: 1, d: 2 },
+          view: { x: [-4, 5], y: [-5, 5] },
+          explain: md`1. Die Asymptote liegt bei $y = 2$ → $d = 2$.
+2. Der Graph fällt nach rechts und liegt unter der Asymptote → gespiegelt, $a = -1$.
+3. Der Graph schneidet seine Asymptote-Verschiebung bei $x = 1$: $g(1) = -e^0 + 2 = 1$ → um 1 nach rechts, $c = 1$.
+$$g(x) = -e^{x-1} + 2$$`,
+        },
+        {
+          kind: "expr",
+          prompt: md`Geben Sie den Funktionsterm des Zielgraphen ein.`,
+          answer: "-e^(x-1)+2",
+          solution: "-e^(x-1)+2",
+          explain: md`Die eingestellten Werte einsetzen: $g(x) = -1 \cdot e^{x-1} + 2 = -e^{x-1} + 2$.`,
+        },
+        {
+          kind: "number",
+          prompt: md`Bei welchem y-Wert liegt die waagerechte Asymptote?`,
+          answer: 2,
+          solution: "2",
+          explain: md`Für $x \to -\infty$ wird $e^{x-1}$ fast 0, übrig bleibt $d = 2$.`,
+        },
+      ],
+      hints: [
+        "Fangen Sie mit d an: Wo nähert sich der Zielgraph ganz links einer waagerechten Linie?",
+        "Fällt der Graph nach rechts ab, muss a negativ sein.",
+        "Der Punkt, an dem der Graph genau 1 unter der Asymptote liegt, verrät c (dort ist e^(x−c) = 1).",
       ],
     },
   ]),

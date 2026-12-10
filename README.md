@@ -3,7 +3,7 @@
 Interaktive Übungsplattform im Browser mit drei Bereichen, die auf der Startseite ausgewählt werden:
 - **SQL** (`/sql`): Abfragen laufen gegen eine echte MySQL-Datenbank (ByceDB), das Ergebnis wird automatisch geprüft.
 - **C#** (`/csharp`): objektorientierte Programmierung. Der Code wird mit dem echten C#-Compiler (Roslyn) übersetzt, ausgeführt und mit verborgenen Tests geprüft.
-- **Mathe** (`/mathe`): Exponentialfunktionen und Logarithmen. Jede Lektion beginnt mit einer Erklärung (Regeln, Beispiele, typische Fehler, Graphen); die Aufgaben werden direkt im Browser geprüft.
+- **Mathe** (`/mathe`): Exponentialfunktionen und Logarithmen. Jede Lektion beginnt mit einer Erklärung in einfachen Worten, Regeln, Beispielen, typischen Fehlern und Graphen zum Ausprobieren (Schieberegler, wie in GeoGebra). Einige Aufgaben werden gezeichnet: Punkte ins Koordinatensystem setzen oder Regler einstellen. Geprüft wird direkt im Browser.
 
 In beiden Editoren werden Fehler schon beim Tippen **rot unterstrichen**, fragwürdiger Code gelb (siehe „Fehlermarkierungen“).
 
@@ -29,6 +29,7 @@ Die Bezeichnungen folgen dem Unterricht. Zu OOP 2 liegt kein Material vor, desha
 | OOP 3 | Datenkapselung / Eigenschaften | `private`, `get`/`set`, `value`, Prüfungen im `set`, berechnete Eigenschaften, Ausnahmen |
 | OOP 4 | Konstruktoren | Konstruktor, Überladung, `this`, `: this(…)`, kein Standardkonstruktor |
 | OOP 5 | Methoden | Methoden mit Parametern und Rückgabewerten (z. B. `bool` als Erfolgsmeldung) |
+| OOP 6 | Übung Spielfigur | Klasse aus UML-Diagramm und fachlichen Regeln umsetzen: Attribute, Eigenschaften mit Prüfung, überladene Konstruktoren, Methoden |
 
 Aufgaben, die im Unterricht mit Windows Forms gelöst werden, sind als Konsolenprogramm bzw. als Klassen umgesetzt, die automatisch getestet werden.
 
@@ -282,9 +283,9 @@ Bestehende Lektionen bleiben dabei unverändert. Neue Lektionen kommen nur aus v
 ## Neue Mathe-Lektion hinzufügen
 
 1. **Lektionsdatei anlegen:** `src/lib/math/lessons/mN-thema.ts` nach dem Muster der bestehenden Dateien. Texte sind einfaches Markdown mit Formeln in `$…$` bzw. `$$…$$` (KaTeX); ``md`…` `` (= `String.raw`) erspart das Verdoppeln der Backslashes.
-   - `theory`: Blöcke `text`, `rule` (Merke), `example`, `pitfall` (Vorsicht) und `plot` (Graph: Bereich, Funktionsterme, Punkte, Asymptoten).
+   - `theory`: Blöcke `idea` (Einfach erklärt: Alltagsbild, wozu und warum), `text`, `rule` (Merke), `example`, `pitfall` (Vorsicht), `plot` (fester Graph: Bereich, Funktionsterme, Punkte, Asymptoten) und `explore` (Zeichenbrett mit Schiebereglern, z. B. `a*e^(x-c)+d` mit Reglern für a, c, d).
    - `tasks` mit `defineMathTasks("mN", [...])`: Einleitung, optional `plot`, Teilaufgaben und `hints`.
-   - Teilaufgaben: `number` (Zahl, optional `digits` für die geforderte Rundung), `set` (mehrere Lösungen), `expr` (Funktionsterm) oder `choice` (Auswahl). Jede hat eine Erklärung `explain` und optional `mistakes` mit gezielter Rückmeldung für typische Fehler.
+   - Teilaufgaben: `number` (Zahl, optional `digits` für die geforderte Rundung), `set` (mehrere Lösungen), `expr` (Funktionsterm), `choice` (Auswahl), `points` (Graph zeichnen: Punkte an den Stellen `xs` setzen, Raster `snap`) oder `slider` (Regler so einstellen, dass der Graph auf dem Zielgraphen `target` liegt). Jede hat eine Erklärung `explain` und optional `mistakes` mit gezielter Rückmeldung für typische Fehler.
    - Erwartete Werte am besten berechnen lassen (z. B. `answer: Math.log(2) / Math.log(1.05)`), dann stimmen sie sicher.
 2. **Registrieren:** in `src/lib/math/lessons/index.ts` im Array `mathLessons` eintragen.
 3. **Kontrollieren:** `npm test` prüft automatisch, dass jede Musterlösung als richtig erkannt wird, typische Fehler als falsch gelten und alle Formeln fehlerfrei gerendert werden.

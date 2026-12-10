@@ -11,6 +11,19 @@ export const m6: MathLesson = {
   subtitle: "Exponentenvergleich, Logarithmieren, Substitution",
   theory: [
     {
+      kind: "idea",
+      title: "Das x sitzt oben fest",
+      md: md`Bei $3 \cdot 2^x + 4 = 28$ sitzt das $x$ **oben in der Hochzahl**. Mit Plus, Minus, Mal und Geteilt kommt man nicht heran. Der Plan ist deshalb immer derselbe:
+
+1. **Aufräumen:** Alles, was nicht zur Potenz gehört, wegschaffen – genau wie bei normalen Gleichungen. Am Ende steht die Potenz **allein**: $2^x = 8$.
+2. **Herunterholen:** Mit dem Logarithmus kommt $x$ aus dem Exponenten: $x = \log_2(8) = 3$.
+3. **Probe:** Einsetzen. $3 \cdot 2^3 + 4 = 28$ ✓
+
+**Warum erst aufräumen?** Der Logarithmus kann nur eine **reine Potenz** auflösen. $\ln(3 \cdot 2^x + 4)$ hilft nicht weiter – $\ln(2^x) = x \cdot \ln 2$ dagegen schon.
+
+Manchmal geht es ohne Taschenrechner: Wenn beide Seiten Potenzen derselben Zahl sind ($2^x = 32 = 2^5$), liest man $x = 5$ direkt ab.`,
+    },
+    {
       kind: "text",
       md: md`Bei einer **Exponentialgleichung** steht die Unbekannte $x$ im Exponenten, z. B. $3 \cdot 2^x + 4 = 28$. Je nach Form gibt es drei Wege.`,
     },

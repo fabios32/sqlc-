@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useProgress } from "@/hooks/use-progress";
-import { type Answers, checkTask, type PartResult, solutionInput } from "@/lib/math/check";
+import { type Answers, checkTask, type PartResult, solutionInput, solutionText } from "@/lib/math/check";
 import { allMathTasks, mathLessons, theoryId } from "@/lib/math/lessons";
 import { type MathTask, PART_LETTERS } from "@/lib/math/types";
 import { getTaskProgress, lessonStats } from "@/lib/progress/model";
@@ -183,7 +183,7 @@ export function MathTrainerApp() {
   const nextTask = task ? allMathTasks[allMathTasks.findIndex((t) => t.id === task.id) + 1] : undefined;
   const results = task?.parts.map((p, i) => (lastCheck && sameAnswer(lastCheck.answers[i], answers[i]) ? lastCheck.results[i] : null)) ?? [];
   const partsRight = results.filter((r) => r?.status === "correct").length;
-  const hasTextParts = task?.parts.some((p) => p.kind !== "choice");
+  const hasTextParts = task?.parts.some((p) => p.kind === "number" || p.kind === "set" || p.kind === "expr");
 
   const sidebar = <LessonSidebar lessons={sidebarLessons} progress={progress} activeTaskId={activeId} onSelect={select} />;
 
@@ -239,7 +239,7 @@ export function MathTrainerApp() {
                             {p.kind === "choice" ? (
                               <MathText md={p.options[p.answer]} className="font-medium" />
                             ) : (
-                              <p className="font-mono">{p.solution}</p>
+                              <p className="font-mono">{solutionText(p)}</p>
                             )}
                             <MathText md={p.explain} className="mt-1 text-muted-foreground" />
                           </div>

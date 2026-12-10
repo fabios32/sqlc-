@@ -11,6 +11,21 @@ export const m1: MathLesson = {
   subtitle: "Potenzgesetze, negative und rationale Exponenten",
   theory: [
     {
+      kind: "idea",
+      title: "Worum geht es?",
+      md: md`Eine Potenz ist nur eine **Abkürzung**. Statt $2 \cdot 2 \cdot 2 \cdot 2 \cdot 2$ schreibt man $2^5$: „2 fünfmal mit sich selbst malnehmen“.
+
+Fast alle Regeln versteht man, wenn man einfach **die Faktoren zählt**:
+$$2^3 \cdot 2^4 = \underbrace{(2 \cdot 2 \cdot 2)}_{3} \cdot \underbrace{(2 \cdot 2 \cdot 2 \cdot 2)}_{4} = 2^7$$
+3 Faktoren und 4 Faktoren sind zusammen 7 Faktoren – deshalb werden die Exponenten **addiert**.
+
+**Warum ist $2^0 = 1$ und $2^{-1} = \frac{1}{2}$?** Geht man in der Hochzahl einen Schritt nach unten, teilt man durch 2:
+$$2^3 = 8 \ \xrightarrow{:2}\ 2^2 = 4 \ \xrightarrow{:2}\ 2^1 = 2 \ \xrightarrow{:2}\ 2^0 = 1 \ \xrightarrow{:2}\ 2^{-1} = \tfrac{1}{2} \ \xrightarrow{:2}\ 2^{-2} = \tfrac{1}{4}$$
+Ein Minus in der Hochzahl heißt also nicht „negativ“, sondern „**so oft durch die Zahl teilen**“.
+
+**Wozu braucht man das?** Für sehr große und sehr kleine Zahlen ($10^9$ Byte, $10^{-6}$ Meter) und vor allem für Wachstum: Alles, was sich immer wieder vervielfacht, wird mit Potenzen beschrieben.`,
+    },
+    {
       kind: "text",
       md: md`Eine **Potenz** ist eine Kurzschreibweise für ein Produkt aus gleichen Faktoren:
 $$a^n = \underbrace{a \cdot a \cdot \ldots \cdot a}_{n \text{ Faktoren}} \qquad 3^4 = 3 \cdot 3 \cdot 3 \cdot 3 = 81$$

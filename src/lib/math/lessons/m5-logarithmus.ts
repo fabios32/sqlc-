@@ -11,6 +11,33 @@ export const m5: MathLesson = {
   subtitle: "Definition, ln und lg, Rechengesetze, Basiswechsel",
   theory: [
     {
+      kind: "idea",
+      title: "Die Rückwärts-Frage",
+      md: md`Eine Potenz stellt die Frage vorwärts: „$2$ hoch $3$ ist?“ → $8$.
+Der Logarithmus stellt sie **rückwärts**: „$2$ hoch **wie viel** ist $8$?“ → $3$. Man schreibt $\log_2(8) = 3$.
+
+Das ist dasselbe Prinzip wie bei anderen Umkehrungen:
+- Minus macht Plus rückgängig, Geteilt macht Mal rückgängig,
+- die Wurzel macht das Quadrieren rückgängig,
+- der **Logarithmus macht das Potenzieren rückgängig** – er holt die Hochzahl herunter.
+
+**Wozu?** Sobald die gesuchte Zahl **oben im Exponenten** steht („Nach wie vielen Jahren …?“), kommt man mit normalen Umformungen nicht an sie heran. Der Logarithmus ist das Werkzeug, mit dem man sie herunterholt.
+
+Merksatz zum Lesen: $\log_a(b)$ = „Welche Hochzahl macht aus $a$ die Zahl $b$?“`,
+    },
+    {
+      kind: "explore",
+      title: "Logarithmus als Spiegelbild",
+      md: md`Der Graph von $\log_b(x)$ ist das Spiegelbild von $b^x$ an der Geraden $y = x$ (gestrichelt) – weil der Logarithmus die Potenz umkehrt: Aus dem Punkt $(1 \mid b)$ wird $(b \mid 1)$. Verändern Sie die Basis $b$.`,
+      fns: [
+        { expr: "b^x", label: "y = b^x", color: 0 },
+        { expr: "log_b(x)", label: "y = log_b(x)", color: 2 },
+        { expr: "x", label: "y = x", dashed: true, color: 1 },
+      ],
+      params: { b: { min: 1.5, max: 5, step: 0.5, value: 2 } },
+      view: { x: [-4, 6], y: [-4, 6] },
+    },
+    {
       kind: "rule",
       title: "Was ist ein Logarithmus?",
       md: md`Der Logarithmus beantwortet die Frage: **Mit welcher Hochzahl muss ich die Basis potenzieren, um die Zahl zu erhalten?**
@@ -352,6 +379,37 @@ Idee: $\log_2(3)$ ist die Lösung von $2^x = 3$. Gehen Sie bei $y = 3$ waagerech
         "Testen Sie die Aussage mit konkreten Zahlen im Taschenrechner.",
         "Die drei Gesetze gelten für Produkt, Quotient und Potenz – nicht für Summen.",
         "aˣ ist immer positiv – welche Zahlen können dann als Ergebnis vorkommen?",
+      ],
+    },
+    {
+      order: 7,
+      title: "Logarithmusgraph zeichnen",
+      difficulty: "medium",
+      topics: ["Graph zeichnen", "Logarithmusfunktion"],
+      intro: md`Die Funktion $f(x) = \log_2(x)$ beantwortet für jedes $x$: „2 hoch wie viel ist $x$?“`,
+      parts: [
+        {
+          kind: "points",
+          prompt: md`Setzen Sie die Punkte des Graphen bei $x = 0{,}5;\ 1;\ 2;\ 4$.`,
+          fn: "log_2(x)",
+          xs: [0.5, 1, 2, 4],
+          snap: [0.5, 0.5],
+          view: { x: [-1, 5], y: [-3, 3] },
+          explain: md`$$\log_2(0{,}5) = -1 \ (2^{-1} = 0{,}5), \quad \log_2(1) = 0, \quad \log_2(2) = 1, \quad \log_2(4) = 2$$
+Verdoppelt sich $x$, steigt der Graph nur um 1 – deshalb wird er so flach.`,
+        },
+        {
+          kind: "number",
+          prompt: md`An welcher Stelle schneidet der Graph die x-Achse?`,
+          answer: 1,
+          solution: "1",
+          explain: md`$\log_2(x) = 0$ heißt $2^0 = x$, also $x = 1$. Jede Logarithmusfunktion geht durch $(1 \mid 0)$.`,
+        },
+      ],
+      hints: [
+        "Fragen Sie sich bei jedem x: 2 hoch wie viel ergibt x?",
+        "0,5 = 1/2 = 2^(−1).",
+        "Die Werte sind −1, 0, 1, 2.",
       ],
     },
   ]),

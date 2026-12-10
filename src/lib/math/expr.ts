@@ -21,6 +21,12 @@ export class ParseError extends Error {}
 
 const VARIABLES = new Set(["x", "t"]);
 
+/** Erlaubte Namen: nur x und t (Antworten) oder zusätzlich beliebige einzelne Buchstaben (Parameter im Zeichenbrett). */
+export interface ParseOptions {
+  /** true: jeder einzelne Buchstabe außer e ist eine Variable (z. B. a, b, c, d, k, q). */
+  params?: boolean;
+}
+
 const SUPERSCRIPT: Record<string, string> = {
   "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "⁻": "-",
 };
@@ -102,8 +108,8 @@ const FUNCTIONS: Record<string, Fn> = {
 };
 
 /** Zerlegt zusammengeschriebene Namen wie „xe“ oder „ex“ in einzelne Bezeichner. */
-function splitIdentifier(id: string): string[] {
-  if (FUNCTIONS[id] || id === "pi" || id === "e" || VARIABLES.has(id)) return [id];
+function splitIdentifier(id: string, isVar: (name: string) => boolean): string[] {
+  if (FUNCTIONS[id] || id === "pi" || id === "e" || isVar(id)) return [id];
   const parts: string[] = [];
   let rest = id;
   outer: while (rest) {
@@ -114,7 +120,7 @@ function splitIdentifier(id: string): string[] {
         continue outer;
       }
     }
-    if (rest[0] === "e" || VARIABLES.has(rest[0])) {
+    if (rest[0] === "e" || isVar(rest[0])) {
       parts.push(rest[0]);
       rest = rest.slice(1);
       continue;
@@ -129,9 +135,12 @@ class Parser {
   private pos = 0;
   private absDepth = 0;
 
-  constructor(raw: Tok[]) {
+  private readonly isVar: (name: string) => boolean;
+
+  constructor(raw: Tok[], opts: ParseOptions = {}) {
+    this.isVar = opts.params ? (n) => VARIABLES.has(n) || (/^[a-zäöü]$/.test(n) && n !== "e") : (n) => VARIABLES.has(n);
     for (const tok of raw) {
-      if (tok.t === "id") for (const p of splitIdentifier(tok.v)) this.toks.push({ t: "id", v: p });
+      if (tok.t === "id") for (const p of splitIdentifier(tok.v, this.isVar)) this.toks.push({ t: "id", v: p });
       else this.toks.push(tok);
     }
   }
@@ -244,7 +253,7 @@ class Parser {
   private identifier(id: string): Node {
     if (id === "e") return { k: "const", name: "e" };
     if (id === "pi") return { k: "const", name: "pi" };
-    if (VARIABLES.has(id)) return { k: "var", name: id };
+    if (this.isVar(id)) return { k: "var", name: id };
     const fn = FUNCTIONS[id];
     if (!fn) throw new ParseError(`Unbekannter Name „${id}“.`);
 
@@ -258,7 +267,7 @@ class Parser {
         else if (b?.t === "(") {
           base = this.sum();
           this.expect(")", "Die Basis des Logarithmus wurde nicht geschlossen.");
-        } else if (b?.t === "id" && (b.v === "e" || VARIABLES.has(b.v))) base = this.identifier(b.v);
+        } else if (b?.t === "id" && (b.v === "e" || this.isVar(b.v))) base = this.identifier(b.v);
         else throw new ParseError("Nach log_ fehlt die Basis, z. B. log_2(8).");
       } else if (this.peek()?.t === "num" && this.toks[this.pos + 1]?.t === "(") {
         const b = this.next() as { t: "num"; v: number; raw: string };
@@ -287,10 +296,10 @@ class Parser {
   }
 }
 
-export function parse(input: string): Node {
+export function parse(input: string, opts: ParseOptions = {}): Node {
   const s = normalizeInput(input);
   if (!s) throw new ParseError("Bitte eine Antwort eingeben.");
-  return new Parser(tokenize(s)).parse();
+  return new Parser(tokenize(s), opts).parse();
 }
 
 export type Vars = Record<string, number>;
@@ -302,7 +311,7 @@ export function evaluate(n: Node, vars: Vars = {}): number {
     case "const":
       return n.name === "e" ? Math.E : Math.PI;
     case "var": {
-      const v = vars[n.name] ?? vars.x ?? vars.t;
+      const v = vars[n.name] ?? (VARIABLES.has(n.name) ? (vars.x ?? vars.t) : undefined);
       if (v === undefined) throw new ParseError(`Hier ist keine Variable ${n.name} erlaubt – gesucht ist eine Zahl.`);
       return v;
     }
@@ -356,6 +365,27 @@ function evalFn(n: Extract<Node, { k: "fn" }>, vars: Vars): number {
     case "abs":
       return Math.abs(x);
   }
+}
+
+/** Alle Variablennamen eines Ausdrucks (z. B. für Schieberegler). */
+export function collectVars(n: Node, out = new Set<string>()): Set<string> {
+  switch (n.k) {
+    case "var":
+      out.add(n.name);
+      break;
+    case "neg":
+      collectVars(n.a, out);
+      break;
+    case "bin":
+      collectVars(n.a, out);
+      collectVars(n.b, out);
+      break;
+    case "fn":
+      n.args.forEach((a) => collectVars(a, out));
+      if (n.base) collectVars(n.base, out);
+      break;
+  }
+  return out;
 }
 
 /** Enthält der Ausdruck eine Variable? */

@@ -21,8 +21,8 @@ function variant(taskId: string, from: string | RegExp, to: string): string {
 }
 
 describe("Aufbau der C#-Lektionen", () => {
-  test("Lektionen OOP 1, 3, 4, 5 mit fortlaufenden Aufgaben", () => {
-    expect(csharpLessons.map((l) => l.label)).toEqual(["OOP 1", "OOP 3", "OOP 4", "OOP 5"]);
+  test("Lektionen OOP 1, 3, 4, 5, 6 mit fortlaufenden Aufgaben", () => {
+    expect(csharpLessons.map((l) => l.label)).toEqual(["OOP 1", "OOP 3", "OOP 4", "OOP 5", "OOP 6"]);
     for (const l of csharpLessons) {
       expect(l.tasks.length).toBeGreaterThanOrEqual(4);
       expect(l.tasks.map((t) => t.order)).toEqual(l.tasks.map((_, i) => i + 1));
@@ -78,6 +78,12 @@ describe("typische Fehler werden erkannt", () => {
     ["oop-5-task-1", "betrag <= 0 || betrag > kontostand", "betrag <= 0"],
     ["oop-5-task-2", "strecke <= 0 || benoetigt > akkustand", "benoetigt > akkustand"],
     ["oop-5-task-3", "Math.Min(prozent, frei)", "prozent"],
+    ["oop-6-task-1", 'name = "Namenlos";', "name = value;"],
+    ["oop-6-task-2", "maxLebenspunkte = 50;", "maxLebenspunkte = 30;"],
+    ["oop-6-task-2", /Name = name;/, "this.name = name;"],
+    ["oop-6-task-3", "if (punkte < 0 || IstBesiegt())", "if (punkte < 0)"],
+    ["oop-6-task-3", /if \(lebenspunkte < 0\)\s*\{\s*lebenspunkte = 0;\s*\}/, ""],
+    ["oop-6-task-4", /maxLebenspunkte = maxLebenspunkte \+ 10;\s*lebenspunkte = maxLebenspunkte;/, "maxLebenspunkte = maxLebenspunkte + 10;"],
   ];
   for (const [id, from, to] of cases) {
     test(`${id}: ${String(from)} → ${to}`, async () => {

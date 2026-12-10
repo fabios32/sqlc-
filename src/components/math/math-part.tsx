@@ -6,16 +6,17 @@ import type { PartResult } from "@/lib/math/check";
 import { parse, ParseError, toTex } from "@/lib/math/expr";
 import { type MathPart, PART_LETTERS } from "@/lib/math/types";
 import { cn } from "@/lib/utils";
+import { GraphBoard } from "./graph-board";
 import { MathText, Tex } from "./math-text";
 
-const placeholders: Record<Exclude<MathPart["kind"], "choice">, string> = {
+const placeholders: Record<"number" | "set" | "expr", string> = {
   number: "Zahl oder Rechenausdruck, z. B. 1/8 oder ln(5)/ln(2)",
   set: "Lösungen mit Semikolon trennen, z. B. 1; 2 – oder: keine",
   expr: "Funktionsterm, z. B. 2*3^x",
 };
 
 /** Zeigt, wie die Eingabe verstanden wird (als Formel), bzw. was daran nicht stimmt. */
-function Preview({ value, kind }: { value: string; kind: MathPart["kind"] }) {
+function Preview({ value, kind }: { value: string; kind: "number" | "set" | "expr" }) {
   const preview = useMemo(() => {
     if (!value.trim()) return null;
     try {
@@ -78,7 +79,11 @@ export function MathPartCard({ part, index, value, onChange, result, onFocusInpu
         <div className="min-w-0 flex-1">
           <MathText md={part.prompt} />
           <div className="mt-2">
-            {part.kind === "choice" ? (
+            {part.kind === "points" ? (
+              <PointsInput part={part} value={value} onChange={onChange} solved={ok} />
+            ) : part.kind === "slider" ? (
+              <SliderInput part={part} value={value} onChange={onChange} />
+            ) : part.kind === "choice" ? (
               <fieldset className="flex flex-wrap gap-2">
                 <legend className="sr-only">Antwort {letter}</legend>
                 {part.options.map((opt, i) => (
@@ -161,5 +166,80 @@ export function MathPartCard({ part, index, value, onChange, result, onFocusInpu
         </div>
       </div>
     </li>
+  );
+}
+
+function readJson<T>(value: string | number | undefined, fallback: T): T {
+  if (typeof value !== "string" || !value) return fallback;
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Zeichenaufgabe: Punkte an den gestrichelten Stellen setzen; nach dem Lösen erscheint der echte Graph. */
+function PointsInput({
+  part,
+  value,
+  onChange,
+  solved,
+}: {
+  part: Extract<MathPart, { kind: "points" }>;
+  value: string | number | undefined;
+  onChange: (v: string) => void;
+  solved: boolean;
+}) {
+  const points = readJson<[number, number][]>(value, []);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="text-xs text-muted-foreground">
+        Setzen Sie die Punkte auf den gestrichelten Linien (x = {part.xs.map((x) => String(x).replace(".", ",")).join("; ")}). Die Punkte rasten im Abstand{" "}
+        {String(part.snap[1]).replace(".", ",")} ein. Einen Punkt anklicken entfernt ihn, Ziehen verschiebt ihn.
+      </p>
+      <GraphBoard
+        key={solved ? "solved" : "open"}
+        editable={false}
+        initialView={part.view}
+        initialFns={solved ? [{ expr: part.fn, color: 2, locked: true, label: "Graph" }] : []}
+        pointsMode={{ xs: part.xs, snap: part.snap, points, onChange: (p) => onChange(JSON.stringify(p)), connect: true }}
+        height={300}
+        ariaLabel="Koordinatensystem zum Zeichnen"
+      />
+      {points.length > 0 && (
+        <button type="button" onClick={() => onChange("[]")} className="self-start text-xs text-muted-foreground underline-offset-2 hover:underline">
+          Alle Punkte löschen
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Schieberegler-Aufgabe: eigener Graph (durchgezogen) soll auf dem Zielgraphen (gestrichelt) liegen. */
+function SliderInput({
+  part,
+  value,
+  onChange,
+}: {
+  part: Extract<MathPart, { kind: "slider" }>;
+  value: string | number | undefined;
+  onChange: (v: string) => void;
+}) {
+  const current = readJson<Record<string, number>>(value, {});
+  const params = Object.fromEntries(Object.entries(part.params).map(([k, v]) => [k, { ...v, value: current[k] ?? v.value }]));
+  const targetExpr = Object.entries(part.target).reduce((e, [k, v]) => e.replace(new RegExp(`(?<![a-z])${k}(?![a-z])`, "gi"), `(${v})`), part.template);
+  return (
+    <GraphBoard
+      editable={false}
+      initialView={part.view}
+      initialFns={[
+        { expr: targetExpr, color: 1, locked: true, dashed: true, label: "Ziel" },
+        { expr: part.template, color: 0, locked: true, label: "Ihr Graph" },
+      ]}
+      params={params}
+      onParamsChange={(v) => onChange(JSON.stringify(v))}
+      height={300}
+      ariaLabel="Koordinatensystem mit Zielgraph"
+    />
   );
 }

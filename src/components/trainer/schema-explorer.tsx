@@ -34,7 +34,7 @@ export function SchemaExplorer({ tables, error }: Props) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 md:flex-row">
-      <nav aria-label="Tabellen" className="shrink-0 md:w-48">
+      <nav aria-label="Tabellen" className="shrink-0 md:min-h-0 md:w-48 md:overflow-y-auto md:pr-1">
         <ul className="flex gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-visible">
           {tables.map((t) => (
             <li key={t.name}>

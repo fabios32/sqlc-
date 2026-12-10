@@ -1,6 +1,7 @@
 import type { ResultValidation, SortKey, TaskDefinition } from "./types";
 
-export const STARTER_SQL = "SELECT \n  \nFROM \n";
+/** Der SQL-Editor startet leer – SELECT und FROM schreibt man selbst. */
+export const STARTER_SQL = "";
 
 export function sorted(...keys: [string, "asc" | "desc"][]): Partial<ResultValidation> {
   const orderBy: SortKey[] = keys.map(([column, direction]) => ({ column, direction }));

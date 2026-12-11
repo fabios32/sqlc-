@@ -3,6 +3,7 @@ import { checkCSharp, diagnoseCSharp, runCSharp, stripCommentsAndStrings } from 
 import { allCSharpTasks, csharpLessons, getCSharpTask, getPublicCSharpLessons } from "@/server/csharp/lessons";
 import { stopRunner } from "@/server/csharp/runner";
 import { CSHARP_TEMPLATE } from "@/lib/csharp-types";
+import { parseFiles, serializeFiles } from "@/lib/csharp-files";
 
 afterAll(stopRunner);
 
@@ -21,8 +22,8 @@ function variant(taskId: string, from: string | RegExp, to: string): string {
 }
 
 describe("Aufbau der C#-Lektionen", () => {
-  test("Lektionen OOP 1, 3, 4, 5, 6 mit fortlaufenden Aufgaben", () => {
-    expect(csharpLessons.map((l) => l.label)).toEqual(["OOP 1", "OOP 3", "OOP 4", "OOP 5", "OOP 6"]);
+  test("Lektionen OOP 1, 3, 4, 5, 6 und Dateien mit fortlaufenden Aufgaben", () => {
+    expect(csharpLessons.map((l) => l.label)).toEqual(["OOP 1", "OOP 3", "OOP 4", "OOP 5", "OOP 6", "Dateien"]);
     for (const l of csharpLessons) {
       expect(l.tasks.length).toBeGreaterThanOrEqual(4);
       expect(l.tasks.map((t) => t.order)).toEqual(l.tasks.map((_, i) => i + 1));
@@ -84,6 +85,10 @@ describe("typische Fehler werden erkannt", () => {
     ["oop-6-task-3", "if (punkte < 0 || IstBesiegt())", "if (punkte < 0)"],
     ["oop-6-task-3", /if \(lebenspunkte < 0\)\s*\{\s*lebenspunkte = 0;\s*\}/, ""],
     ["oop-6-task-4", /maxLebenspunkte = maxLebenspunkte \+ 10;\s*lebenspunkte = maxLebenspunkte;/, "maxLebenspunkte = maxLebenspunkte + 10;"],
+    ["dateien-task-2", "if (ausgeliehen)\n        {\n            return false;", "if (false)\n        {\n            return false;"],
+    ["dateien-task-3", "preis = 0;", "preis = -preis;"],
+    ["dateien-task-3", "a.Preis > teuerster.Preis", "a.Preis < teuerster.Preis"],
+    ["dateien-task-4", "public void Einschalten()", "private void Einschalten()"],
   ];
   for (const [id, from, to] of cases) {
     test(`${id}: ${String(from)} → ${to}`, async () => {
@@ -106,6 +111,54 @@ public class Program
 }`,
     );
     expect(r.status).not.toBe("correct");
+  });
+});
+
+describe("mehrere Dateien", () => {
+  const bundle = (files: Record<string, string>) => serializeFiles(Object.entries(files).map(([name, code]) => ({ name, code })));
+
+  test("Klasse nur in Program.cs statt in eigener Datei wird bemängelt", async () => {
+    const t = getCSharpTask("dateien-task-2")!;
+    const files = parseFiles(t.solutionCode);
+    const all = files.map((f) => f.code.replace(/^using System;\s*/m, "")).join("\n");
+    const r = await check(t.id, "using System;\n" + all);
+    expect(r.status).toBe("incorrect");
+    expect(r.items.find((i) => i.title.includes("Buch.cs"))?.ok).toBe(false);
+  });
+
+  test("Klasse in beiden Dateien: Fehler doppelte Klasse", async () => {
+    const t = getCSharpTask("dateien-task-1")!;
+    const r = await check(t.id, bundle({ "Program.cs": t.givenCode!, "Temperatur.cs": parseFiles(t.solutionCode)[1].code }));
+    expect(r.status).toBe("error");
+    expect(r.message).toMatch(/\.cs, Zeile \d+/);
+  });
+
+  test("Diagnosen stehen in der richtigen Datei und Zeile", async () => {
+    const t = getCSharpTask("dateien-task-4")!;
+    const diags = (await diagnoseCSharp(t.givenCode!)).filter((d) => d.severity === "error");
+    const where = diags.map((d) => `${d.file}:${d.startLine}`);
+    const lampe = parseFiles(t.givenCode!).find((f) => f.name === "Lampe.cs")!.code.split("\n");
+    const zeileSemikolon = lampe.findIndex((l) => l.trim() === "this.raum = raum") + 1;
+    expect(where).toContain(`Lampe.cs:${zeileSemikolon}`);
+    expect(diags.some((d) => d.file === "Program.cs")).toBe(true);
+    expect(diags.every((d) => d.file === "Program.cs" || d.file === "Lampe.cs")).toBe(true);
+  });
+
+  test("Laufzeitfehler in der zweiten Datei", async () => {
+    const r = await runCSharp(
+      bundle({
+        "Program.cs": "using System;\n\npublic class Program\n{\n    public static void Main()\n    {\n        Teiler.Teile(1, 0);\n    }\n}\n",
+        "Teiler.cs": "using System;\n\npublic class Teiler\n{\n    public static int Teile(int a, int b)\n    {\n        return a / b;\n    }\n}\n",
+      }),
+    );
+    expect(r.status).toBe("runtime_error");
+    if (r.status === "runtime_error") expect(r.error).toMatchObject({ type: "DivideByZeroException", file: "Teiler.cs", line: 7 });
+  });
+
+  test("eine Datei: Zeilen wie bisher, ohne Dateiname", async () => {
+    const diags = await diagnoseCSharp("using System;\n\npublic class Program\n{\n    public static void Main()\n    {\n        int x = ;\n    }\n}\n");
+    expect(diags[0]).toMatchObject({ startLine: 7 });
+    expect(diags[0].file).toBeUndefined();
   });
 });
 

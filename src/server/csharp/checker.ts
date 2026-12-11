@@ -1,7 +1,8 @@
 import "server-only";
-import type { CodeDiagnostic, CSharpCheckItem, CSharpCheckResponse, CSharpRunResponse } from "@/lib/csharp-types";
+import { type CsFile, type MergedSource, mergeFiles, parseFiles, remapRange } from "@/lib/csharp-files";
+import type { CodeDiagnostic, CSharpCheckItem, CSharpCheckResponse, CSharpRunResponse, RuntimeErrorInfo } from "@/lib/csharp-types";
 import { getRunner, RunnerUnavailableError } from "./runner";
-import type { CSharpTaskDefinition, SourceCheck } from "./types";
+import type { CSharpTaskDefinition, FileCheck, SourceCheck } from "./types";
 
 export const MAX_CODE_LENGTH = 20_000;
 
@@ -11,18 +12,57 @@ function tooLong(code: string): string | null {
     : null;
 }
 
+/**
+ * Code aus mehreren Dateien (Bündel, siehe csharp-files) zu einem Quelltext zusammenfügen.
+ * Der C#-Dienst übersetzt weiterhin genau einen Text; Meldungen werden danach zurückgerechnet.
+ */
+function prepare(code: string): MergedSource {
+  return mergeFiles(parseFiles(code));
+}
+
+function remapDiagnostics(diags: CodeDiagnostic[] | undefined, merged: MergedSource): CodeDiagnostic[] {
+  const multi = merged.files.length > 1;
+  return (diags ?? []).map((d) => {
+    const r = remapRange(d, merged);
+    return multi ? r : { ...r, file: undefined };
+  });
+}
+
+function remapError(e: RuntimeErrorInfo | undefined, merged: MergedSource): RuntimeErrorInfo | undefined {
+  if (!e?.line) return e;
+  const o = merged.locate(e.line);
+  if (!o) return e;
+  return { ...e, line: o.line, file: merged.files.length > 1 ? o.file : undefined };
+}
+
+/** „(Zeile 12)“ in Meldungen der Prüfung auf Datei und Zeile umrechnen. */
+function remapLineText(text: string, merged: MergedSource): string {
+  if (!text) return text;
+  return text.replace(/\(Zeile (\d+)\)/g, (all, n: string) => {
+    const o = merged.locate(Number(n));
+    return o ? `(${merged.files.length > 1 ? `${o.file}, ` : ""}Zeile ${o.line})` : all;
+  });
+}
+
+const where = (d: { file?: string; startLine?: number; line?: number | null }) =>
+  `${d.file ? `${d.file}, ` : ""}Zeile ${d.startLine ?? d.line}`;
+
 export async function diagnoseCSharp(code: string): Promise<CodeDiagnostic[]> {
   if (tooLong(code)) return [];
-  const res = await getRunner().request("diagnose", { code }, 30_000);
-  return (res.diagnostics as CodeDiagnostic[]) ?? [];
+  const merged = prepare(code);
+  const res = await getRunner().request("diagnose", { code: merged.code }, 30_000);
+  return remapDiagnostics(res.diagnostics as CodeDiagnostic[], merged);
 }
 
 export async function runCSharp(code: string): Promise<CSharpRunResponse> {
   const err = tooLong(code);
   if (err) return { status: "blocked", diagnostics: [], messages: [err] };
+  const merged = prepare(code);
   try {
-    const res = await getRunner().request("run", { code }, 30_000);
-    return res as unknown as CSharpRunResponse;
+    const res = (await getRunner().request("run", { code: merged.code }, 30_000)) as unknown as CSharpRunResponse;
+    const out = { ...res, diagnostics: remapDiagnostics(res.diagnostics, merged) } as CSharpRunResponse;
+    if ("error" in out && out.error) out.error = remapError(out.error, merged);
+    return out;
   } catch (e) {
     if (e instanceof RunnerUnavailableError) return { status: "unavailable", message: e.message, diagnostics: [] };
     throw e;
@@ -98,8 +138,20 @@ function firstErrors(diags: CodeDiagnostic[], max = 3): string {
   return diags
     .filter((d) => d.severity === "error")
     .slice(0, max)
-    .map((d) => `Zeile ${d.startLine}: ${d.message}`)
+    .map((d) => `${where(d)}: ${d.message}`)
     .join("\n");
+}
+
+/** Verlangte Dateien vorhanden und mit dem richtigen Inhalt? */
+function fileCheckItems(files: CsFile[], checks: FileCheck[] | undefined): CSharpCheckItem[] {
+  if (!checks?.length) return [];
+  return checks.map((c) => {
+    const f = files.find((x) => x.name === c.name);
+    if (!f) return { title: c.title, ok: false, message: `Die Datei ${c.name} fehlt. Legen Sie sie mit „+“ über dem Editor an.` };
+    const code = stripCommentsAndStrings(f.code);
+    const ok = (!c.contains || c.contains.test(code)) && (!c.notContains || !c.notContains.test(code));
+    return { title: c.title, ok, message: ok ? "" : c.message };
+  });
 }
 
 /** Prüft eine C#-Einreichung mit der verborgenen Prüfung der Aufgabe. */
@@ -107,16 +159,17 @@ export async function checkCSharp(task: CSharpTaskDefinition, code: string): Pro
   const err = tooLong(code);
   if (err) return { status: "error", title: "Code zu lang", message: err, items: [], diagnostics: [] };
 
+  const merged = prepare(code);
   let res: Record<string, unknown>;
   try {
-    res = await getRunner().request("check", { code, harness: task.harness }, 30_000);
+    res = await getRunner().request("check", { code: merged.code, harness: task.harness }, 30_000);
   } catch (e) {
     if (e instanceof RunnerUnavailableError)
       return { status: "error", title: "C#-Umgebung nicht verfügbar", message: e.message, items: [], diagnostics: [] };
     throw e;
   }
 
-  const diagnostics = (res.diagnostics as CodeDiagnostic[]) ?? [];
+  const diagnostics = remapDiagnostics(res.diagnostics as CodeDiagnostic[], merged);
   switch (res.status) {
     case "compile_error":
       return {
@@ -157,17 +210,21 @@ export async function checkCSharp(task: CSharpTaskDefinition, code: string): Pro
         diagnostics,
       };
     case "runtime_error": {
-      const e = res.error as { type: string; message: string; line: number | null } | undefined;
+      const e = remapError(res.error as RuntimeErrorInfo | undefined, merged);
       return {
         status: "incorrect",
         title: "Laufzeitfehler",
-        message: e ? `${e.type}: ${e.message}${e.line ? ` (Zeile ${e.line})` : ""}` : "Unbekannter Laufzeitfehler.",
+        message: e ? `${e.type}: ${e.message}${e.line ? ` (${where(e)})` : ""}` : "Unbekannter Laufzeitfehler.",
         items: [],
         diagnostics,
       };
     }
     case "ok": {
-      const items = [...((res.results as CSharpCheckItem[]) ?? []), ...sourceCheckItems(code, task.sourceChecks)];
+      const items = [
+        ...fileCheckItems(merged.files, task.files),
+        ...((res.results as CSharpCheckItem[]) ?? []).map((i) => ({ ...i, message: remapLineText(i.message, merged) })),
+        ...sourceCheckItems(code, task.sourceChecks),
+      ];
       const failed = items.filter((i) => !i.ok).length;
       const correct = items.length > 0 && failed === 0;
       return {

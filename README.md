@@ -35,6 +35,7 @@ Die Bezeichnungen folgen dem Unterricht. Zu OOP 2 liegt kein Material vor, desha
 | OOP 4 | Konstruktoren | Konstruktor, Überladung, `this`, `: this(…)`, kein Standardkonstruktor |
 | OOP 5 | Methoden | Methoden mit Parametern und Rückgabewerten (z. B. `bool` als Erfolgsmeldung) |
 | OOP 6 | Übung Spielfigur | Klasse aus UML-Diagramm und fachlichen Regeln umsetzen: Attribute, Eigenschaften mit Prüfung, überladene Konstruktoren, Methoden |
+| Dateien | Klassen in eigenen Dateien | Program.cs plus eine Datei pro Klasse: Klasse auslagern, mehrere Klassen, die sich gegenseitig nutzen, Fehlersuche über zwei Dateien |
 
 Aufgaben, die im Unterricht mit Windows Forms gelöst werden, sind als Konsolenprogramm bzw. als Klassen umgesetzt, die automatisch getestet werden.
 

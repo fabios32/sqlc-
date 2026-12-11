@@ -49,7 +49,10 @@ function DiagnosticLines({ diags, onJump }: { diags: CodeDiagnostic[]; onJump: (
       {errors.slice(0, 8).map((d, i) => (
         <li key={i}>
           <button type="button" className="text-left hover:underline" onClick={() => onJump(d)}>
-            <span className="font-mono text-xs text-muted-foreground">Zeile {d.startLine}:</span> {d.message}
+            <span className="font-mono text-xs text-muted-foreground">
+              {d.file ? `${d.file}, ` : ""}Zeile {d.startLine}:
+            </span>{" "}
+            {d.message}
           </button>
         </li>
       ))}
@@ -198,10 +201,11 @@ export function CSharpOutput({ state, onJump }: { state: CSharpRunState; onJump:
                       startColumn: 1,
                       endLine: r.error!.line!,
                       endColumn: 1,
+                      file: r.error!.file,
                     })
                   }
                 >
-                  (Zeile {r.error.line})
+                  ({r.error.file ? `${r.error.file}, ` : ""}Zeile {r.error.line})
                 </button>
               )}
             </p>
@@ -265,7 +269,7 @@ export function ProblemList({ diags, onJump }: { diags: CodeDiagnostic[]; onJump
       </p>
     );
   const order = { error: 0, warning: 1, info: 2 } as const;
-  const sorted = [...diags].sort((a, b) => order[a.severity] - order[b.severity] || a.startLine - b.startLine);
+  const sorted = [...diags].sort((a, b) => order[a.severity] - order[b.severity] || (a.file ?? "").localeCompare(b.file ?? "") || a.startLine - b.startLine);
   return (
     <ul className="flex flex-col gap-1 overflow-y-auto text-sm" aria-label="Probleme im Code">
       {sorted.map((d, i) => (
@@ -285,7 +289,7 @@ export function ProblemList({ diags, onJump }: { diags: CodeDiagnostic[]; onJump
             <span className="min-w-0">
               {d.message}{" "}
               <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">
-                [{d.code}] Zeile {d.startLine}, Spalte {d.startColumn}
+                [{d.code}] {d.file ? `${d.file}, ` : ""}Zeile {d.startLine}, Spalte {d.startColumn}
               </span>
             </span>
           </button>

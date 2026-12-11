@@ -13,6 +13,15 @@ export interface SourceCheck {
   message: string;
 }
 
+/** Anforderung an eine Datei, z. B. „Konto.cs enthält die Klasse Konto“. Geprüft ohne Kommentare und Zeichenketten. */
+export interface FileCheck {
+  name: string;
+  title: string;
+  contains?: RegExp;
+  notContains?: RegExp;
+  message: string;
+}
+
 /** Vollständige C#-Aufgabe inkl. Musterlösung und verborgener Prüfung – existiert ausschließlich serverseitig. */
 export interface CSharpTaskDefinition {
   id: string;
@@ -34,6 +43,8 @@ export interface CSharpTaskDefinition {
   /** C#-Anweisungen der verborgenen Prüfung; `p` ist der Prüfer (siehe csharp-runner/Support/Pruefer.cs). */
   harness: string;
   sourceChecks?: SourceCheck[];
+  /** Verlangte Dateien (Program.cs gibt es immer) und was in ihnen stehen muss bzw. nicht stehen darf. */
+  files?: FileCheck[];
   /** 1. allgemeiner Hinweis, 2. benötigte Bausteine, 3. Aufbau des Codes. */
   hints: [string, string, string];
 }

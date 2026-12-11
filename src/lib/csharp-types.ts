@@ -17,6 +17,8 @@ export interface PublicCSharpTask {
   /** Was geprüft wird (ohne Testwerte). */
   requirements: string[];
   hintCount: number;
+  /** Dateien, die die Aufgabe verlangt (außer Program.cs), z. B. ["Konto.cs"]. */
+  files?: string[];
 }
 
 export interface PublicCSharpLesson {
@@ -37,6 +39,8 @@ export interface CodeDiagnostic {
   startColumn: number;
   endLine: number;
   endColumn: number;
+  /** Datei der Meldung, wenn der Code aus mehreren Dateien besteht. */
+  file?: string;
 }
 
 export interface RuntimeErrorInfo {
@@ -44,6 +48,7 @@ export interface RuntimeErrorInfo {
   message: string;
   line: number | null;
   column: number | null;
+  file?: string;
 }
 
 export type CSharpRunResponse =

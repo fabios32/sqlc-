@@ -438,4 +438,83 @@ Und: Ungültige Eingaben (z. B. negative Punkte) **zuerst** abfangen – \`if (p
 - Text zusammensetzen mit fehlenden Leerzeichen oder Klammern – vergleiche Zeichen für Zeichen mit dem Beispiel aus der Aufgabe.`,
     },
   ],
+  dateien: [
+    {
+      kind: "idea",
+      title: "Warum mehrere Dateien?",
+      md: `Bisher stand alles in einer Datei: \`Program\` mit \`Main\` und darunter Ihre Klassen. Das geht, wird aber schnell unübersichtlich.
+
+In echten Projekten (z. B. in Visual Studio) gilt deshalb: **eine Klasse – eine Datei**, und die Datei heißt wie die Klasse.
+
+- \`Program.cs\` enthält nur das Hauptprogramm (\`Main\`).
+- \`Konto.cs\` enthält die Klasse \`Konto\`, \`Kunde.cs\` die Klasse \`Kunde\` usw.
+
+Alle Dateien zusammen sind **ein** Programm. Program.cs kann \`Konto\` benutzen, obwohl die Klasse in einer anderen Datei steht – ganz ohne \`import\` oder Verweis.`,
+    },
+    {
+      kind: "rule",
+      title: "So geht es im Editor",
+      md: `- **Neue Datei** (über dem Editor) legt eine Datei an. Geben Sie den Namen der Klasse ein, z. B. \`Konto\` – die Endung \`.cs\` kommt automatisch dazu, und die Datei startet mit einer leeren Klasse.
+- Ein Klick auf einen **Reiter** öffnet die Datei. **Doppelklick** oder der Stift benennt sie um, **✕** löscht sie.
+- \`Program.cs\` bleibt immer da, denn dort steht \`Main\`.
+- Die **rote Zahl** am Reiter zeigt, wie viele Fehler in dieser Datei stecken. Ein Klick auf eine Meldung unter „Probleme“ springt in die richtige Datei.
+- Verlangt eine Aufgabe eine bestimmte Datei, erscheint sie gestrichelt neben den Reitern – ein Klick legt sie an.`,
+    },
+    {
+      kind: "example",
+      title: "Zwei Dateien, ein Programm",
+      md: `**Program.cs**
+
+\`\`\`csharp
+using System;
+
+public class Program
+{
+    public static void Main()
+    {
+        Hund bello = new Hund("Bello");
+        Console.WriteLine(bello.Bellen());
+    }
+}
+\`\`\`
+
+**Hund.cs**
+
+\`\`\`csharp
+using System;
+
+public class Hund
+{
+    private string name;
+
+    public Hund(string name)
+    {
+        this.name = name;
+    }
+
+    public string Bellen()
+    {
+        return name + " sagt: Wuff!";
+    }
+}
+\`\`\`
+
+Ausgabe: \`Bello sagt: Wuff!\``,
+    },
+    {
+      kind: "rule",
+      title: "Was in jede Datei gehört",
+      md: `- Oben die \`using\`-Zeilen, die **diese** Datei braucht (z. B. \`using System.Collections.Generic;\` für \`List\`).
+- Dann **genau eine** Klasse mit dem Namen der Datei.
+- Klassen, die von außen benutzt werden, sind \`public\`. Was andere Dateien aufrufen sollen (Konstruktor, Eigenschaften, Methoden), muss ebenfalls \`public\` sein.`,
+    },
+    {
+      kind: "pitfall",
+      title: "Typische Fehler",
+      md: `- **Klasse kopiert statt verschoben:** Steht \`class Konto\` in Program.cs **und** in Konto.cs, meldet der Compiler „enthält bereits eine Definition für Konto“. Ausschneiden (Strg+X), nicht kopieren.
+- **Methode private:** Program.cs meldet „nicht zugreifbar aufgrund des Schutzgrads“ – der Fehler steht in Program.cs, behoben wird er in der anderen Datei (\`public\` statt \`private\`).
+- **Tippfehler im Klassennamen:** \`new Knto()\` findet keine Klasse. Datei- und Klassenname sollten übereinstimmen, dann fällt so etwas schneller auf.
+- \`Main\` in zwei Dateien – es darf nur ein Hauptprogramm geben.`,
+    },
+  ],
 };

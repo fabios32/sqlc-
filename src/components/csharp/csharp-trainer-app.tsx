@@ -23,6 +23,7 @@ import { csharpHintTitles, TaskPanel } from "@/components/trainer/task-panel";
 import { useProgress } from "@/hooks/use-progress";
 import { useThemeMode } from "@/hooks/use-theme-mode";
 import { ApiError, csharpApi } from "@/lib/api";
+import { type CsFile, fileNameError, isUntouchedTemplate, MAIN_FILE, MAX_FILES, newFileTemplate, parseFiles, serializeFiles } from "@/lib/csharp-files";
 import { CSHARP_TEMPLATE, CSHARP_TEMPLATE_CURSOR, type CodeDiagnostic, type PublicCSharpLesson } from "@/lib/csharp-types";
 import { getTaskProgress, lessonStats } from "@/lib/progress/model";
 import { CSHARP_STORAGE_KEY } from "@/lib/progress/store";
@@ -31,6 +32,7 @@ import { lessonIdOfTheory, theoryIdOf } from "@/lib/theory/types";
 import { cn } from "@/lib/utils";
 import { CSharpEditor } from "./csharp-editor";
 import { CSharpOutput, type CSharpRunState, ProblemList } from "./csharp-output";
+import { FileTabs } from "./file-tabs";
 import { GivenCode } from "./given-code";
 import { RichText } from "./rich-text";
 
@@ -51,6 +53,10 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
   const [resetOpen, setResetOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [modelGeneration, setModelGeneration] = useState(0);
+  /** Offene Datei je Aufgabe (bei Aufgaben mit mehreren Dateien). */
+  const [activeFiles, setActiveFiles] = useState<Record<string, string>>({});
+  /** Diagnosen aller Dateien (der Editor zeigt nur die der offenen Datei). */
+  const allDiagsRef = useRef<CodeDiagnostic[]>([]);
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
 
@@ -60,6 +66,17 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
   // Ohne eigenen Entwurf startet der Editor mit dem Grundgerüst (using System; Program; Main).
   const saved = drafts[task.id] ?? taskProgress.lastSql;
   const code = saved && saved.trim() ? saved : CSHARP_TEMPLATE;
+  const files = useMemo(() => parseFiles(code), [code]);
+  const activeFile = files.some((f) => f.name === activeFiles[task.id])
+    ? activeFiles[task.id]
+    : (files.find((f) => f.name === MAIN_FILE) ?? files[0]).name;
+  const activeCode = files.find((f) => f.name === activeFile)?.code ?? "";
+  const filesRef = useRef(files);
+  const activeFileRef = useRef(activeFile);
+  useEffect(() => {
+    filesRef.current = files;
+    activeFileRef.current = activeFile;
+  });
   const busy = runState.kind === "loading";
 
   useEffect(() => {
@@ -132,8 +149,18 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
 
   const setEditorText = useCallback(
     (text: string) => {
+      const next = parseFiles(text);
       const ed = editorRef.current;
       const model = ed?.getModel();
+      const sameSingleFile = next.length === 1 && filesRef.current.length === 1 && next[0].name === activeFileRef.current;
+      if (!sameSingleFile) {
+        // Mehrere Dateien: alle Dateien neu aufbauen (neue Editor-Modelle)
+        filesRef.current = next;
+        setDrafts((d) => ({ ...d, [task.id]: text }));
+        setActiveFiles((a) => ({ ...a, [task.id]: (next.find((f) => f.name === MAIN_FILE) ?? next[0]).name }));
+        setModelGeneration((g) => g + 1);
+        return;
+      }
       if (ed && model) {
         ed.pushUndoStop();
         ed.executeEdits("trainer", [{ range: model.getFullModelRange(), text }]);
@@ -146,18 +173,107 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
     [task.id],
   );
 
-  const jumpTo = useCallback((d: CodeDiagnostic) => {
-    const ed = editorRef.current;
-    if (!ed) return;
-    ed.revealLineInCenter(d.startLine);
-    ed.setPosition({ lineNumber: d.startLine, column: d.startColumn });
-    ed.focus();
+  /** Zuerst die richtige Datei öffnen, dann etwas im Editor tun. */
+  const inFile = useCallback(
+    (file: string | undefined, action: () => void) => {
+      if (file && file !== activeFileRef.current && filesRef.current.some((f) => f.name === file)) {
+        setActiveFiles((a) => ({ ...a, [task.id]: file }));
+        setTimeout(action, 80);
+      } else action();
+    },
+    [task.id],
+  );
+
+  const jumpTo = useCallback(
+    (d: CodeDiagnostic) =>
+      inFile(d.file, () => {
+        const ed = editorRef.current;
+        if (!ed) return;
+        ed.revealLineInCenter(d.startLine);
+        ed.setPosition({ lineNumber: d.startLine, column: d.startColumn });
+        ed.focus();
+      }),
+    [inFile],
+  );
+
+  /** Alle Dateien als ein Text (Bündel), mit dem aktuellen Inhalt der offenen Datei. */
+  const currentCode = useCallback(() => {
+    const value = editorRef.current?.getValue();
+    const name = activeFileRef.current;
+    return serializeFiles(filesRef.current.map((f) => (f.name === name && value !== undefined ? { ...f, code: value } : f)));
   }, []);
 
-  const currentCode = useCallback(() => editorRef.current?.getValue() ?? code, [code]);
+  const updateActiveFile = useCallback(
+    (value: string) => {
+      const name = activeFileRef.current;
+      const next = filesRef.current.map((f) => (f.name === name ? { ...f, code: value } : f));
+      filesRef.current = next;
+      setDrafts((d) => ({ ...d, [task.id]: serializeFiles(next) }));
+    },
+    [task.id],
+  );
+
+  /** Live-Diagnosen: alle Dateien prüfen, im Editor nur die der offenen Datei zeigen. */
+  const lintFiles = useCallback(async (value: string, signal: AbortSignal) => {
+    const name = activeFileRef.current;
+    const all = filesRef.current.map((f) => (f.name === name ? { ...f, code: value } : f));
+    const diags = await csharpApi.diagnose(serializeFiles(all), signal);
+    allDiagsRef.current = diags;
+    return diags.filter((d) => (d.file ?? MAIN_FILE) === name);
+  }, []);
+
+  const disposeModel = useCallback(
+    (name: string) => {
+      const path = `${modelGeneration}/${task.id}/${name}`;
+      setTimeout(() => {
+        const monaco = monacoRef.current;
+        const model = monaco?.editor.getModel(monaco.Uri.parse(path));
+        if (model && editorRef.current?.getModel() !== model) model.dispose();
+      }, 150);
+    },
+    [modelGeneration, task.id],
+  );
+
+  const writeFiles = useCallback(
+    (next: CsFile[], open: string) => {
+      filesRef.current = next;
+      clearRuntimeMarker();
+      setDrafts((d) => ({ ...d, [task.id]: serializeFiles(next) }));
+      setActiveFiles((a) => ({ ...a, [task.id]: open }));
+    },
+    [task.id, clearRuntimeMarker],
+  );
+
+  const addFile = (name: string): string | null => {
+    const current = filesRef.current;
+    if (current.length >= MAX_FILES) return `Höchstens ${MAX_FILES} Dateien.`;
+    const err = fileNameError(name, current.map((f) => f.name));
+    if (err) return err;
+    writeFiles([...current, { name, code: newFileTemplate(name) }], name);
+    return null;
+  };
+
+  const renameFile = (from: string, to: string): string | null => {
+    if (from === MAIN_FILE) return "Program.cs enthält Main und bleibt so heißen.";
+    const current = filesRef.current;
+    const err = fileNameError(to, current.filter((f) => f.name !== from).map((f) => f.name));
+    if (err) return err;
+    // Noch leere Vorlage: Klassenname wandert mit dem Dateinamen mit
+    writeFiles(current.map((f) => (f.name === from ? { name: to, code: isUntouchedTemplate(f.code) ? newFileTemplate(to) : f.code } : f)), to);
+    disposeModel(from);
+    return null;
+  };
+
+  const deleteFile = (name: string) => {
+    const f = filesRef.current.find((x) => x.name === name);
+    if (!f || name === MAIN_FILE) return;
+    if (!isUntouchedTemplate(f.code) && !window.confirm(`${name} löschen? Der Code in dieser Datei geht verloren.`)) return;
+    writeFiles(filesRef.current.filter((x) => x.name !== name), MAIN_FILE);
+    disposeModel(name);
+  };
 
   /** Laufzeitfehler als rote Markierung in der betroffenen Zeile. */
-  const markRuntimeError = useCallback((line: number | null | undefined, message: string) => {
+  const markRuntimeErrorHere = useCallback((line: number | null | undefined, message: string) => {
     const model = editorRef.current?.getModel();
     const monaco = monacoRef.current;
     if (!model || !monaco || !line || line > model.getLineCount()) return;
@@ -173,6 +289,11 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
     ]);
   }, []);
 
+  const markRuntimeError = useCallback(
+    (line: number | null | undefined, message: string, file?: string) => inFile(file, () => markRuntimeErrorHere(line, message)),
+    [inFile, markRuntimeErrorHere],
+  );
+
   const run = useCallback(async () => {
     if (busy) return;
     const current = currentCode();
@@ -183,7 +304,8 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
     try {
       const res = await csharpApi.run(current);
       setRunState({ kind: "run", result: res });
-      if (res.status === "runtime_error" && res.error) markRuntimeError(res.error.line, `${res.error.type}: ${res.error.message}`);
+      if (res.status === "runtime_error" && res.error)
+        markRuntimeError(res.error.line, `${res.error.type}: ${res.error.message}`, res.error.file);
     } catch (e) {
       setRunState({ kind: "error", message: e instanceof ApiError ? e.message : String(e) });
     }
@@ -214,6 +336,8 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
   const showProblems = () => setBottomTab("problems");
   const nextTask = allTasks[allTasks.findIndex((t) => t.id === task.id) + 1];
   const errorCount = diagnostics.filter((d) => d.severity === "error").length;
+  const fileErrors: Record<string, number> = {};
+  for (const d of diagnostics) if (d.severity === "error") fileErrors[d.file ?? MAIN_FILE] = (fileErrors[d.file ?? MAIN_FILE] ?? 0) + 1;
   const warnCount = diagnostics.length - errorCount;
 
   const sidebarLessons = lessons.map((l) => ({ ...l, theoryId: CSHARP_THEORY[l.id] ? theoryIdOf(l.id) : undefined }));
@@ -336,7 +460,10 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => setEditorText(CSHARP_TEMPLATE)}
+                  onClick={() => {
+                    if (files.length > 1 && !window.confirm("Alle Dateien löschen und mit dem Grundgerüst neu beginnen?")) return;
+                    setEditorText(CSHARP_TEMPLATE);
+                  }}
                   disabled={busy}
                   title="Editor auf das Grundgerüst zurücksetzen (rückgängig mit Strg+Z)"
                 >
@@ -348,20 +475,35 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
                   <kbd className="rounded border px-1">Enter</kbd> prüfen
                 </span>
               </div>
+              {mounted && (
+                <FileTabs
+                  files={files.map((f) => f.name)}
+                  active={activeFile}
+                  errors={fileErrors}
+                  missing={(task.files ?? []).filter((n) => !files.some((f) => f.name === n))}
+                  onSelect={(name) => {
+                    clearRuntimeMarker();
+                    setActiveFiles((a) => ({ ...a, [task.id]: name }));
+                  }}
+                  onAdd={addFile}
+                  onRename={renameFile}
+                  onDelete={deleteFile}
+                />
+              )}
               <div className="h-[26rem] xl:h-auto xl:min-h-0 xl:flex-1">
                 {mounted && (
                   <CSharpEditor
-                    path={`${modelGeneration}/${task.id}.cs`}
-                    defaultValue={code}
+                    path={`${modelGeneration}/${task.id}/${activeFile}`}
+                    defaultValue={activeCode}
                     onChange={(v) => {
                       clearRuntimeMarker();
-                      setDrafts((d) => ({ ...d, [task.id]: v }));
+                      updateActiveFile(v);
                     }}
                     onRun={run}
                     onCheck={check}
                     dark={dark}
-                    lint={csharpApi.diagnose}
-                    onDiagnostics={setDiagnostics}
+                    lint={lintFiles}
+                    onDiagnostics={() => setDiagnostics(allDiagsRef.current)}
                     onMountEditor={(ed, monaco) => {
                       editorRef.current = ed;
                       monacoRef.current = monaco;
@@ -437,6 +579,7 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
         right={
           <>
             <ProblemCounter errors={errorCount} warnings={warnCount} onClick={showProblems} />
+            {files.length > 1 && !theoryLesson && <span className="hidden sm:inline">{activeFile}</span>}
             <span>
               Zeile {cursor.line}, Spalte {cursor.column}
             </span>

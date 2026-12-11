@@ -76,6 +76,7 @@ Rechner- und Systemtechnik nach den OneNote-Abschnitten „Grundlagen PC“ und 
 | R1 | PC-Komponenten | Bauteile und Kennwerte, RAM/SSD/HDD, EVA-Prinzip |
 | R2 | Passt alles zusammen? | Kennwerte paarweise vergleichen, Fall Hueske, Ersatzteile aus dem Katalog |
 | R3 | PC-Kundenservice | Widerruf, Gewährleistung, Garantie, Antwortmail, Bedarfsanalyse |
+| R4 | PC zusammenstellen und bauen | Teile nach Wunsch und Budget aus dem Katalog wählen, Einbaureihenfolge |
 
 Die Zonen- und Kennlinien-Antworten werden in `tests/elt-lessons.test.ts` gegen das Rechenmodell in `src/lib/elt/physics.ts` geprüft.
 

@@ -25,6 +25,8 @@ export const CSHARP_STORAGE_KEY = "sql-trainer:csharp-progress:v1";
 export const MATH_STORAGE_KEY = "sql-trainer:math-progress:v1";
 /** Eigener Speicher für den Bereich Elektrotechnik. */
 export const ELT_STORAGE_KEY = "sql-trainer:elt-progress:v1";
+/** Fortschritt in RST (Rechner- und Systemtechnik). */
+export const RST_STORAGE_KEY = "sql-trainer:rst-progress:v1";
 
 export class LocalStorageProgressStore implements ProgressStore {
   constructor(

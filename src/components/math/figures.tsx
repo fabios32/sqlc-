@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { C1, grenzeB, MAGNETIC, MUST_TRIP, NO_TRIP, SCHWELLE_A, thermalT1, thermalT2 } from "@/lib/elt/physics";
 import type { FigureSpec } from "@/lib/math/types";
 import { cn } from "@/lib/utils";
+import { Eva, Kompatibilitaet, PcAufbau } from "./figures-rst";
 
 /** Fertige Abbildungen für die Elektrotechnik (SVG, hell und dunkel lesbar). */
 
@@ -474,6 +475,9 @@ const LABELS: Record<FigureSpec["name"], string> = {
   anlage: "Übersichtsplan der Anlage",
   summenstromwandler: "Summenstromwandler im RCD",
   koerper: "Widerstands-Männchen",
+  eva: "EVA-Prinzip",
+  "pc-aufbau": "Aufbau eines PCs im Gehäuse",
+  kompatibilitaet: "Kompatibilität der PC-Komponenten",
 };
 
 export function Figure({ spec, className }: { spec: FigureSpec; className?: string }) {
@@ -493,6 +497,12 @@ export function Figure({ spec, className }: { spec: FigureSpec; className?: stri
         return <Summenstromwandler fault={spec.fault} />;
       case "koerper":
         return <Koerper />;
+      case "eva":
+        return <Eva />;
+      case "pc-aufbau":
+        return <PcAufbau />;
+      case "kompatibilitaet":
+        return <Kompatibilitaet />;
     }
   })();
   return (

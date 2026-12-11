@@ -2,18 +2,19 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Code2, Database, Menu, Moon, Sigma, Sun, Trash2, X, Zap } from "lucide-react";
+import { Code2, Cpu, Database, Menu, Moon, Sigma, Sun, Trash2, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useThemeMode } from "@/hooks/use-theme-mode";
 import { cn } from "@/lib/utils";
 
-export type Area = "sql" | "csharp" | "mathe" | "elt";
+export type Area = "sql" | "csharp" | "mathe" | "elt" | "rst";
 
 const areas: { id: Area; href: string; label: string; icon: typeof Database }[] = [
   { id: "sql", href: "/sql", label: "SQL", icon: Database },
   { id: "csharp", href: "/csharp", label: "C#", icon: Code2 },
   { id: "mathe", href: "/mathe", label: "Mathe", icon: Sigma },
   { id: "elt", href: "/elt", label: "ELT", icon: Zap },
+  { id: "rst", href: "/rst", label: "RST", icon: Cpu },
 ];
 
 /** Kleines Logo: Eingabeaufforderung als Wortmarke, keine Bildmarke. */

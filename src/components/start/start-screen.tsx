@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Code2, Database, Moon, Sigma, Sun, Zap } from "lucide-react";
+import { ChevronRight, Code2, Cpu, Database, Moon, Sigma, Sun, Zap } from "lucide-react";
 import { Brand, StatusBar } from "@/components/layout/app-chrome";
 import { Button } from "@/components/ui/button";
 import { useThemeMode } from "@/hooks/use-theme-mode";
 import { emptyProgress, lessonStats, type ProgressState } from "@/lib/progress/model";
-import { CSHARP_STORAGE_KEY, ELT_STORAGE_KEY, LocalStorageProgressStore, MATH_STORAGE_KEY, STORAGE_KEY } from "@/lib/progress/store";
+import { CSHARP_STORAGE_KEY, ELT_STORAGE_KEY, LocalStorageProgressStore, MATH_STORAGE_KEY, RST_STORAGE_KEY, STORAGE_KEY } from "@/lib/progress/store";
 import { cn } from "@/lib/utils";
 
 interface LessonSummary {
@@ -79,9 +79,9 @@ function TrackRow({ track }: { track: Track }) {
   );
 }
 
-export function StartScreen({ sql, csharp, mathe, elt }: { sql: LessonSummary[]; csharp: LessonSummary[]; mathe: LessonSummary[]; elt: LessonSummary[] }) {
+export function StartScreen({ sql, csharp, mathe, elt, rst }: { sql: LessonSummary[]; csharp: LessonSummary[]; mathe: LessonSummary[]; elt: LessonSummary[]; rst: LessonSummary[] }) {
   const { dark, toggle } = useThemeMode();
-  const [progress, setProgress] = useState({ sql: emptyProgress(), csharp: emptyProgress(), mathe: emptyProgress(), elt: emptyProgress() });
+  const [progress, setProgress] = useState({ sql: emptyProgress(), csharp: emptyProgress(), mathe: emptyProgress(), elt: emptyProgress(), rst: emptyProgress() });
 
   useEffect(() => {
     // Fortschritt erst nach dem Mounten lesen (Hydration-sicher)
@@ -91,6 +91,7 @@ export function StartScreen({ sql, csharp, mathe, elt }: { sql: LessonSummary[];
       csharp: new LocalStorageProgressStore(undefined, CSHARP_STORAGE_KEY).load(),
       mathe: new LocalStorageProgressStore(undefined, MATH_STORAGE_KEY).load(),
       elt: new LocalStorageProgressStore(undefined, ELT_STORAGE_KEY).load(),
+      rst: new LocalStorageProgressStore(undefined, RST_STORAGE_KEY).load(),
     });
   }, []);
 
@@ -131,6 +132,15 @@ export function StartScreen({ sql, csharp, mathe, elt }: { sql: LessonSummary[];
       lessons: elt,
       progress: progress.elt,
     },
+    {
+      href: "/rst",
+      icon: Cpu,
+      name: "RST",
+      context: "Rechner- und Systemtechnik · Grundlagen PC",
+      description: "PC-Komponenten und EVA-Prinzip, Kompatibilität prüfen am Fall Hueske, Widerruf und Gewährleistung, Antwortmail und Bedarfsanalyse.",
+      lessons: rst,
+      progress: progress.rst,
+    },
   ];
 
   return (
@@ -162,7 +172,7 @@ export function StartScreen({ sql, csharp, mathe, elt }: { sql: LessonSummary[];
           Der Fortschritt wird für jeden Bereich getrennt in diesem Browser gespeichert.
         </p>
       </main>
-      <StatusBar left={<span>bereit</span>} right={<span>SQL · C# · Mathe · ELT</span>} />
+      <StatusBar left={<span>bereit</span>} right={<span>SQL · C# · Mathe · ELT · RST</span>} />
     </div>
   );
 }

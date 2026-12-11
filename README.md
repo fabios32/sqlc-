@@ -1,4 +1,4 @@
-# Übungsplattform SQL, C#, Mathe & ELT
+# Übungsplattform SQL, C#, Mathe, ELT & RST
 
 Interaktive Übungsplattform im Browser mit vier Bereichen, die auf der Startseite ausgewählt werden:
 - **SQL** (`/sql`): Abfragen laufen gegen eine echte MySQL-Datenbank (ByceDB), das Ergebnis wird automatisch geprüft.
@@ -66,6 +66,16 @@ Nach den sechs Themen des Lernpfads „Fit für die Klausur“. Eigene Aufgaben 
 | E5 | Fehlerstromschutzschalter (RCD) | Summenstromwandler, Differenzstrom, Prüftaste, Typen A/F/B, Ableitströme |
 | E6 | Gefahren des Stroms | Körperwiderstand, Körperstrom, Zonen-Diagramm, fünf Sicherheitsregeln, Stromunfall, TN-S |
 | E7 | Fit für die Klausur | gemischte Kurzaufgaben aus allen Themen mit Selbstcheck |
+
+### RST-Lektionen
+
+Rechner- und Systemtechnik nach den OneNote-Abschnitten „Grundlagen PC“ und „PC-Kundenservice“ (Fall Hueske, ByteBude).
+
+| Lektion | Thema | Inhalte |
+| --- | --- | --- |
+| R1 | PC-Komponenten | Bauteile und Kennwerte, RAM/SSD/HDD, EVA-Prinzip |
+| R2 | Passt alles zusammen? | Kennwerte paarweise vergleichen, Fall Hueske, Ersatzteile aus dem Katalog |
+| R3 | PC-Kundenservice | Widerruf, Gewährleistung, Garantie, Antwortmail, Bedarfsanalyse |
 
 Die Zonen- und Kennlinien-Antworten werden in `tests/elt-lessons.test.ts` gegen das Rechenmodell in `src/lib/elt/physics.ts` geprüft.
 

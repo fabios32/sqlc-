@@ -51,7 +51,7 @@ export interface BoardViewSpec {
 
 /** Fertige Abbildung (z. B. Bierglas, Kennlinie, Körperstrom-Diagramm), gezeichnet als SVG. */
 export interface FigureSpec {
-  name: "bierglas" | "leistungsdreieck" | "ls-kennlinie" | "koerperstrom" | "anlage" | "summenstromwandler" | "koerper";
+  name: "bierglas" | "leistungsdreieck" | "ls-kennlinie" | "koerperstrom" | "anlage" | "summenstromwandler" | "koerper" | "eva" | "pc-aufbau" | "kompatibilitaet";
   /** Kennlinie: welche Charakteristiken (Standard B). */
   chars?: ("B" | "C" | "D")[];
   /** Markierungen im Diagramm: x (Vielfaches bzw. mA) und y (Sekunden bzw. ms). */

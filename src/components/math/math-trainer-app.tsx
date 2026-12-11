@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CheckCheck, Columns2, Eraser, Keyboard } from "lucide-react";
+import { BookOpen, Calculator as CalculatorIcon, CheckCheck, Columns2, Eraser, Keyboard } from "lucide-react";
 import { toast } from "sonner";
 import { AppHeader, StatusBar } from "@/components/layout/app-chrome";
 import { LessonSidebar, type SidebarLesson } from "@/components/trainer/lesson-sidebar";
@@ -27,6 +27,7 @@ import { MathPartCard } from "./math-part";
 import { MathText } from "./math-text";
 import { Figure } from "./figures";
 import { Plot } from "./plot";
+import { Calculator } from "./calculator";
 import { SplitHandle, TheorySplitPanel } from "./theory-split";
 import { TheoryView } from "./theory-view";
 
@@ -63,6 +64,7 @@ export function MathTrainerApp({ subject = MATH_SUBJECT }: { subject?: TrainerSu
   const [navOpen, setNavOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [calcOpen, setCalcOpen] = useState(false);
   // Erklärung daneben (Splitscreen): offen/zu und Breite bleiben über Aufgaben und Besuche erhalten
   const [splitOpen, setSplitOpenState] = useState(() => typeof window !== "undefined" && localStorage.getItem(SPLIT_KEY) === "1");
   const [splitWidth, setSplitWidthState] = useState(() => {
@@ -196,6 +198,9 @@ export function MathTrainerApp({ subject = MATH_SUBJECT }: { subject?: TrainerSu
   const partsRight = results.filter((r) => r?.status === "correct").length;
   const hasTextParts = task?.parts.some((p) => p.kind === "number" || p.kind === "set" || p.kind === "expr");
 
+  // Taschenrechner nur bei Aufgaben, in denen gerechnet wird (nicht bei reinen Auswahl- oder Zeichenaufgaben)
+  const canCalc = mounted && !!task && task.parts.some((p) => p.kind === "number" || p.kind === "set" || p.kind === "expr");
+
   const sidebar = <LessonSidebar lessons={sidebarLessons} progress={progress} activeTaskId={activeId} onSelect={select} />;
 
   return (
@@ -208,7 +213,22 @@ export function MathTrainerApp({ subject = MATH_SUBJECT }: { subject?: TrainerSu
         onToggleNav={() => setNavOpen((o) => !o)}
         onReset={() => setResetOpen(true)}
         resetLabel={`${subject.name}-Fortschritt zurücksetzen`}
+        actions={
+          canCalc && (
+            <Button
+              variant={calcOpen ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => setCalcOpen((o) => !o)}
+              aria-pressed={calcOpen}
+              aria-label={calcOpen ? "Taschenrechner schließen" : "Taschenrechner öffnen"}
+              title="Taschenrechner"
+            >
+              <CalculatorIcon aria-hidden /> <span className="hidden sm:inline">Rechner</span>
+            </Button>
+          )
+        }
       />
+      {canCalc && calcOpen && <Calculator onClose={() => setCalcOpen(false)} />}
 
       <div className="relative flex min-h-0 flex-1">
         <aside className="relative hidden w-80 shrink-0 overflow-y-auto border-r bg-sidebar lg:block">{sidebar}</aside>

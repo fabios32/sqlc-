@@ -44,10 +44,12 @@ interface HeaderProps {
   onToggleNav: () => void;
   onReset: () => void;
   resetLabel: string;
+  /** Zusätzliche Knöpfe oben rechts, z. B. der Taschenrechner. */
+  actions?: ReactNode;
 }
 
 /** Obere Leiste: Startseite, Bereichsreiter, Fortschritt, Design, Zurücksetzen. */
-export function AppHeader({ area, solved, total, navOpen, onToggleNav, onReset, resetLabel }: HeaderProps) {
+export function AppHeader({ area, solved, total, navOpen, onToggleNav, onReset, resetLabel, actions }: HeaderProps) {
   const { dark, toggle } = useThemeMode();
   return (
     <header className="flex h-10 shrink-0 items-stretch border-b bg-chrome pr-2 pl-1">
@@ -89,6 +91,7 @@ export function AppHeader({ area, solved, total, navOpen, onToggleNav, onReset, 
         <span className="mr-2 hidden font-mono text-xs text-muted-foreground tabular-nums sm:inline" title="Gelöste Aufgaben in diesem Bereich">
           {solved}/{total} gelöst
         </span>
+        {actions}
         <Button variant="ghost" size="icon-sm" onClick={toggle} aria-label={dark ? "Helles Design" : "Dunkles Design"} title={dark ? "Helles Design" : "Dunkles Design"}>
           {dark ? <Sun /> : <Moon />}
         </Button>

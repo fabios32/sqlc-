@@ -10,7 +10,7 @@ import { GraphBoard } from "./graph-board";
 import { MathText, Tex } from "./math-text";
 
 const placeholders: Record<"number" | "set" | "expr", string> = {
-  number: "Zahl oder Rechenausdruck, z. B. 1/8 oder ln(5)/ln(2)",
+  number: "Zahl oder Rechnung, z. B. 1/8, 230/0,8 oder ln(5)/ln(2)",
   set: "Lösungen mit Semikolon trennen, z. B. 1; 2 – oder: keine",
   expr: "Funktionsterm, z. B. 2*3^x",
 };

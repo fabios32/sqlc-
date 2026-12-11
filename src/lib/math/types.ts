@@ -49,6 +49,18 @@ export interface BoardViewSpec {
   y: [number, number];
 }
 
+/** Fertige Abbildung (z. B. Bierglas, Kennlinie, Körperstrom-Diagramm), gezeichnet als SVG. */
+export interface FigureSpec {
+  name: "bierglas" | "leistungsdreieck" | "ls-kennlinie" | "koerperstrom" | "anlage" | "summenstromwandler" | "koerper";
+  /** Kennlinie: welche Charakteristiken (Standard B). */
+  chars?: ("B" | "C" | "D")[];
+  /** Markierungen im Diagramm: x (Vielfaches bzw. mA) und y (Sekunden bzw. ms). */
+  marks?: { x: number; y?: number; label?: string }[];
+  /** Summenstromwandler: Fehlerfall zeigen. */
+  fault?: boolean;
+  caption?: string;
+}
+
 export type TheoryBlock =
   | { kind: "text"; md: string }
   /** Merkkasten (wichtige Regel). */
@@ -58,6 +70,7 @@ export type TheoryBlock =
   /** Typischer Fehler. */
   | { kind: "pitfall"; title: string; md: string }
   | { kind: "plot"; plot: PlotSpec }
+  | { kind: "figure"; figure: FigureSpec }
   /** Alltagsnahe Erklärung in einfachen Worten: Worum geht es, wozu braucht man das? */
   | { kind: "idea"; title: string; md: string }
   /** Interaktiver Graph mit Schiebereglern („Ausprobieren“, wie in GeoGebra). */
@@ -148,6 +161,7 @@ export interface MathTaskDef {
   /** Einleitung / Situation (Markdown). */
   intro: string;
   plot?: PlotSpec;
+  figure?: FigureSpec;
   parts: MathPart[];
   /** Gestufte Hinweise (meist 3). */
   hints: string[];

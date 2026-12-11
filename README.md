@@ -1,9 +1,10 @@
-# Übungsplattform SQL, C# & Mathe
+# Übungsplattform SQL, C#, Mathe & ELT
 
-Interaktive Übungsplattform im Browser mit drei Bereichen, die auf der Startseite ausgewählt werden:
+Interaktive Übungsplattform im Browser mit vier Bereichen, die auf der Startseite ausgewählt werden:
 - **SQL** (`/sql`): Abfragen laufen gegen eine echte MySQL-Datenbank (ByceDB), das Ergebnis wird automatisch geprüft.
 - **C#** (`/csharp`): objektorientierte Programmierung. Der Code wird mit dem echten C#-Compiler (Roslyn) übersetzt, ausgeführt und mit verborgenen Tests geprüft.
 - **Mathe** (`/mathe`): Exponentialfunktionen und Logarithmen. Jede Lektion beginnt mit einer Erklärung in einfachen Worten, Regeln, Beispielen, typischen Fehlern und Graphen zum Ausprobieren (Schieberegler, wie in GeoGebra). Einige Aufgaben werden gezeichnet: Punkte ins Koordinatensystem setzen oder Regler einstellen. Geprüft wird direkt im Browser.
+- **ELT** (`/elt`): Elektrotechnik, Energieversorgung (Lernsituation NEXUS). Erklärungen mit Diagrammen (Bierglas, Leistungsdreieck, LS-Kennlinie, Summenstromwandler, Körperstrom-Zonen) und Rechenaufgaben. Läuft mit derselben Technik wie Mathe, geprüft wird im Browser.
 
 In beiden Editoren werden Fehler schon beim Tippen **rot unterstrichen**, fragwürdiger Code gelb (siehe „Fehlermarkierungen“).
 
@@ -50,6 +51,22 @@ Passend zur Checkliste der 2. Klassenarbeit (Exponentialfunktionen). Die Aufgabe
 | M5 | Logarithmen | Definition, ln und lg, Logarithmusgesetze, Basiswechsel, Ablesen am Graphen |
 | M6 | Exponentialgleichungen | Exponentenvergleich, Logarithmieren, e-Gleichungen, Substitution, unlösbare Gleichungen |
 | M7 | Wachstum und Zerfall | Zinsen, Bestände, Verdopplungs- und Halbwertszeit, Wachstumskonstante k = ln(q) |
+
+### ELT-Lektionen
+
+Nach den sechs Themen des Lernpfads „Fit für die Klausur“. Eigene Aufgaben im Stil des Unterrichts; E7 enthält die kurzen Aufgaben des Lernpfads.
+
+| Lektion | Thema | Inhalte |
+| --- | --- | --- |
+| E1 | Leistungsarten | P, Q, S, cos φ, Bierglas-Modell, Leistungsdreieck |
+| E2 | Leistung berechnen | Rechenschema S → Q → I, Rückwärtsrechnen, Gesamtlast, Kapazität des Hausanschlusses |
+| E3 | Plan und Schutzorgane | Weg des Stroms, Bestandsplan lesen, Stromkreise auf L1–L3 verteilen |
+| E4 | Leitungsschutzschalter und Kennlinie | Aufdruck, Bimetall und Spule, Kennlinie ablesen, B/C/D, Einschaltströme |
+| E5 | Fehlerstromschutzschalter (RCD) | Summenstromwandler, Differenzstrom, Prüftaste, Typen A/F/B, Ableitströme |
+| E6 | Gefahren des Stroms | Körperwiderstand, Körperstrom, Zonen-Diagramm, fünf Sicherheitsregeln, Stromunfall, TN-S |
+| E7 | Fit für die Klausur | gemischte Kurzaufgaben aus allen Themen mit Selbstcheck |
+
+Die Zonen- und Kennlinien-Antworten werden in `tests/elt-lessons.test.ts` gegen das Rechenmodell in `src/lib/elt/physics.ts` geprüft.
 
 **Antworten eingeben:** Zahlen mit Komma oder Punkt; Rechenausdrücke sind erlaubt (`1/8`, `2^-3`, `ln(5)/ln(2)`, `log_2(8)`, `sqrt(2)`, `root(3; 8)`, `e`, `π`). Funktionsterme werden durch Einsetzen mehrerer Werte geprüft, daher zählt jede gleichwertige Schreibweise. Mehrere Lösungen werden mit Semikolon getrennt, „keine“ steht für eine leere Lösungsmenge. Unter jedem Feld zeigt eine Vorschau, wie die Eingabe verstanden wird.
 

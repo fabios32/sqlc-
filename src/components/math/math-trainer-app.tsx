@@ -19,30 +19,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { useProgress } from "@/hooks/use-progress";
 import { type Answers, checkTask, type PartResult, solutionInput, solutionText } from "@/lib/math/check";
-import { allMathTasks, mathLessons, theoryId } from "@/lib/math/lessons";
+import { theoryId } from "@/lib/math/lessons";
+import { MATH_SUBJECT, type TrainerSubject } from "@/lib/math/subject";
 import { type MathTask, PART_LETTERS } from "@/lib/math/types";
 import { getTaskProgress, lessonStats } from "@/lib/progress/model";
-import { MATH_STORAGE_KEY } from "@/lib/progress/store";
 import { MathPartCard } from "./math-part";
 import { MathText } from "./math-text";
+import { Figure } from "./figures";
 import { Plot } from "./plot";
 import { TheoryView } from "./theory-view";
 
 export const mathHintTitles = ["Tipp", "Ansatz", "Rechenweg"];
-
-/** Eingabehilfen für Formeln: fügen Text an der Cursorposition des zuletzt benutzten Felds ein. */
-const KEYS: [label: string, insert: string, title: string][] = [
-  ["^", "^", "Potenz, z. B. 2^x"],
-  ["( )", "()", "Klammern"],
-  ["√", "sqrt()", "Wurzel: sqrt(x)"],
-  ["ⁿ√", "root(3; )", "n-te Wurzel: root(n; x)"],
-  ["e", "e", "Eulersche Zahl"],
-  ["eˣ", "e^()", "e hoch …"],
-  ["ln", "ln()", "natürlicher Logarithmus"],
-  ["log_b", "log_2()", "Logarithmus zur Basis b: log_b(x)"],
-  ["π", "π", "Kreiszahl"],
-  [";", "; ", "Trennzeichen für mehrere Lösungen"],
-];
 
 function parseAnswers(raw: string | null): Answers {
   if (!raw) return {};
@@ -57,8 +44,14 @@ function parseAnswers(raw: string | null): Answers {
 const sameAnswer = (a: string | number | undefined, b: string | number | undefined) =>
   typeof a === "string" && typeof b === "string" ? a.trim() === b.trim() : a === b;
 
-export function MathTrainerApp() {
-  const { progress, loaded, actions, resetAll } = useProgress(undefined, MATH_STORAGE_KEY);
+/**
+ * Trainer für Rechenaufgaben mit Erklärseiten. Wird für Mathe und Elektrotechnik genutzt;
+ * was sich unterscheidet (Lektionen, Speicher, Texte, Eingabehilfen), steht im Fach-Objekt.
+ */
+export function MathTrainerApp({ subject = MATH_SUBJECT }: { subject?: TrainerSubject }) {
+  const { lessons: mathLessons, keys: KEYS } = subject;
+  const allMathTasks = useMemo(() => mathLessons.flatMap((l) => l.tasks), [mathLessons]);
+  const { progress, loaded, actions, resetAll } = useProgress(undefined, subject.storageKey);
   const [activeId, setActiveId] = useState(theoryId(mathLessons[0].id));
   const [drafts, setDrafts] = useState<Record<string, Answers>>({});
   /** Antworten und Ergebnis der letzten Prüfung je Aufgabe. */
@@ -84,7 +77,7 @@ export function MathTrainerApp() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (valid) setActiveId(last);
     setMounted(true);
-  }, [loaded, mounted, progress.lastTaskId]);
+  }, [loaded, mounted, progress.lastTaskId, allMathTasks, mathLessons]);
 
   // Bearbeitungszeit messen (nur für Aufgaben)
   useEffect(() => {
@@ -190,13 +183,13 @@ export function MathTrainerApp() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <AppHeader
-        area="mathe"
+        area={subject.area}
         solved={totalStats.solved}
         total={totalStats.total}
         navOpen={navOpen}
         onToggleNav={() => setNavOpen((o) => !o)}
         onReset={() => setResetOpen(true)}
-        resetLabel="Mathe-Fortschritt zurücksetzen"
+        resetLabel={`${subject.name}-Fortschritt zurücksetzen`}
       />
 
       <div className="relative flex min-h-0 flex-1">
@@ -223,7 +216,7 @@ export function MathTrainerApp() {
                   hintTitles={mathHintTitles}
                   fetchHint={async (_id, level) => task.hints[level - 1]}
                   fetchSolution={async () => ""}
-                  solutionNote="Andere Schreibweisen desselben Werts (z. B. 0,5 statt 1/2) werden ebenfalls als richtig erkannt."
+                  solutionNote={subject.solutionNote}
                   onHint={(level, text) => actions.revealHint(task.id, level, text)}
                   onSolutionViewed={() => actions.viewSolution(task.id)}
                   insertLabel="Lösungen eintragen"
@@ -250,6 +243,7 @@ export function MathTrainerApp() {
                 >
                   <MathText md={task.intro} />
                   {task.plot && <Plot spec={task.plot} />}
+                  {task.figure && <Figure spec={task.figure} />}
 
                   {hasTextParts && (
                     <div className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center gap-1 rounded-md border bg-chrome/95 p-1 backdrop-blur" role="toolbar" aria-label="Eingabehilfen">
@@ -318,7 +312,7 @@ export function MathTrainerApp() {
       <StatusBar
         left={
           <>
-            <span>Mathe · Exponentialfunktionen</span>
+            <span>{subject.statusLabel}</span>
             <span className="hidden md:inline">Prüfung im Browser · Komma oder Punkt</span>
           </>
         }
@@ -332,10 +326,10 @@ export function MathTrainerApp() {
       <AlertDialog open={resetOpen} onOpenChange={setResetOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Mathe-Fortschritt löschen?</AlertDialogTitle>
+            <AlertDialogTitle>{subject.name}-Fortschritt löschen?</AlertDialogTitle>
             <AlertDialogDescription>
-              Gelöste Mathe-Aufgaben, Antworten, Hinweise und Bearbeitungszeiten werden in diesem Browser gelöscht. SQL und C# bleiben
-              erhalten. Das lässt sich nicht rückgängig machen.
+              Gelöste {subject.name}-Aufgaben, Antworten, Hinweise und Bearbeitungszeiten werden in diesem Browser gelöscht. Die anderen
+              Bereiche bleiben erhalten. Das lässt sich nicht rückgängig machen.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -347,7 +341,7 @@ export function MathTrainerApp() {
                 setDrafts({});
                 setChecked({});
                 setResetOpen(false);
-                toast("Mathe-Fortschritt gelöscht.");
+                toast(`${subject.name}-Fortschritt gelöscht.`);
               }}
             >
               Löschen

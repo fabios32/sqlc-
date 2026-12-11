@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowRight, BookMarked, Lightbulb, MessageCircle, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { MathLesson, TheoryBlock } from "@/lib/math/types";
+import { Figure } from "./figures";
 import { GraphBoard } from "./graph-board";
 import { MathText } from "./math-text";
 import { Plot } from "./plot";
@@ -15,6 +16,7 @@ const boxes = {
 function Block({ block }: { block: TheoryBlock }) {
   if (block.kind === "text") return <MathText md={block.md} />;
   if (block.kind === "plot") return <Plot spec={block.plot} />;
+  if (block.kind === "figure") return <Figure spec={block.figure} />;
   if (block.kind === "explore")
     return (
       <section className="rounded-md border-l-4 border-sky-500/70 bg-sky-500/5 p-3">

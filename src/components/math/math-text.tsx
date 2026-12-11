@@ -4,7 +4,7 @@ import "katex/dist/katex.min.css";
 import { cn } from "@/lib/utils";
 
 /**
- * Markdown-Light mit Formeln: Absätze, „- “-Listen, **fett**, $inline$ und $$abgesetzt$$.
+ * Markdown-Light mit Formeln: Absätze, „- “-Listen, Tabellen („| a | b |“, erste Zeile = Kopf), **fett**, $inline$ und $$abgesetzt$$.
  * Formeln werden mit KaTeX gerendert (der Inhalt stammt aus den eigenen Lektionen, nicht von Nutzern).
  */
 
@@ -21,7 +21,20 @@ function inline(text: string): ReactNode[] {
   });
 }
 
-type Block = { kind: "p"; text: string } | { kind: "ul"; items: string[] } | { kind: "ol"; items: string[] } | { kind: "math"; tex: string };
+type Block =
+  | { kind: "p"; text: string }
+  | { kind: "ul"; items: string[] }
+  | { kind: "ol"; items: string[] }
+  | { kind: "math"; tex: string }
+  | { kind: "table"; rows: string[][] };
+
+const cells = (line: string) =>
+  line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((c) => c.trim());
 
 function parseBlocks(md: string): Block[] {
   const blocks: Block[] = [];
@@ -40,6 +53,13 @@ function parseBlocks(md: string): Block[] {
         text = [];
       };
       for (const line of lines) {
+        if (/^\s*\|/.test(line)) {
+          flush();
+          if (/^\s*\|[\s:|-]+\|?\s*$/.test(line)) continue; // Trennzeile |---|---|
+          if (list?.kind !== "table") blocks.push((list = { kind: "table", rows: [] }));
+          (list as { rows: string[][] }).rows.push(cells(line));
+          continue;
+        }
         const ul = line.match(/^\s*[-•]\s+(.*)$/);
         const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
         if (ul || ol) {
@@ -83,6 +103,33 @@ export function MathText({ md, className }: { md: string; className?: string }) 
                   <li key={j}>{inline(it)}</li>
                 ))}
               </ol>
+            );
+          case "table":
+            return (
+              <div key={i} className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b">
+                      {b.rows[0].map((c, j) => (
+                        <th key={j} className="px-2 py-1 font-semibold whitespace-nowrap">
+                          {inline(c)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {b.rows.slice(1).map((r, j) => (
+                      <tr key={j} className="border-b border-border/60 last:border-0">
+                        {r.map((c, k) => (
+                          <td key={k} className="px-2 py-1 align-top">
+                            {inline(c)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             );
           case "math":
             return (

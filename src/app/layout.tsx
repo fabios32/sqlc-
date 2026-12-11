@@ -4,7 +4,7 @@ import { themeInitScript } from "@/hooks/use-theme-mode";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Übungsplattform · SQL, C# & Mathe",
+  title: "Übungsplattform · SQL, C#, Mathe & ELT",
   description: "Interaktive Übungen zu SQL (ByceDB, MySQL), C# (objektorientierte Programmierung) und Mathe (Exponentialfunktionen).",
 };
 

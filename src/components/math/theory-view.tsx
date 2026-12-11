@@ -44,14 +44,15 @@ function Block({ block }: { block: TheoryBlock }) {
 }
 
 /** Erklärseite einer Lektion: Regeln, Beispiele, typische Fehler und Graphen. */
-export function TheoryView({ lesson, onStart }: { lesson: MathLesson; onStart: () => void }) {
+export function TheoryView({ lesson, onStart, compact = false }: { lesson: MathLesson; onStart?: () => void; compact?: boolean }) {
+  const titleId = compact ? "split-theory-title" : "theory-title";
   return (
-    <article aria-labelledby="theory-title" className="flex flex-col gap-4">
+    <article aria-labelledby={titleId} className="flex flex-col gap-4">
       <header>
         <p className="font-mono text-xs text-muted-foreground">
           {lesson.label} <span aria-hidden>/</span> Erklärung
         </p>
-        <h1 id="theory-title" className="text-lg font-semibold">
+        <h1 id={titleId} className="text-lg font-semibold">
           {lesson.title}
         </h1>
         <p className="text-sm text-muted-foreground">{lesson.subtitle}</p>
@@ -59,12 +60,14 @@ export function TheoryView({ lesson, onStart }: { lesson: MathLesson; onStart: (
       {lesson.theory.map((b, i) => (
         <Block key={i} block={b} />
       ))}
-      <div className="flex items-center gap-3 border-t pt-4">
-        <Button onClick={onStart}>
-          Zu den Aufgaben <ArrowRight aria-hidden />
-        </Button>
-        <span className="text-xs text-muted-foreground">{lesson.tasks.length} Aufgaben in dieser Lektion</span>
-      </div>
+      {onStart && (
+        <div className="flex items-center gap-3 border-t pt-4">
+          <Button onClick={onStart}>
+            Zu den Aufgaben <ArrowRight aria-hidden />
+          </Button>
+          <span className="text-xs text-muted-foreground">{lesson.tasks.length} Aufgaben in dieser Lektion</span>
+        </div>
+      )}
     </article>
   );
 }

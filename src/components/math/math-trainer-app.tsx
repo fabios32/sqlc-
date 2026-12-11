@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CheckCheck, Eraser, Keyboard } from "lucide-react";
+import { BookOpen, CheckCheck, Columns2, Eraser, Keyboard } from "lucide-react";
 import { toast } from "sonner";
 import { AppHeader, StatusBar } from "@/components/layout/app-chrome";
 import { LessonSidebar, type SidebarLesson } from "@/components/trainer/lesson-sidebar";
@@ -27,6 +27,7 @@ import { MathPartCard } from "./math-part";
 import { MathText } from "./math-text";
 import { Figure } from "./figures";
 import { Plot } from "./plot";
+import { SplitHandle, TheorySplitPanel } from "./theory-split";
 import { TheoryView } from "./theory-view";
 
 export const mathHintTitles = ["Tipp", "Ansatz", "Rechenweg"];
@@ -48,6 +49,9 @@ const sameAnswer = (a: string | number | undefined, b: string | number | undefin
  * Trainer für Rechenaufgaben mit Erklärseiten. Wird für Mathe und Elektrotechnik genutzt;
  * was sich unterscheidet (Lektionen, Speicher, Texte, Eingabehilfen), steht im Fach-Objekt.
  */
+const SPLIT_KEY = "sql-trainer:theory-split";
+const SPLIT_W_KEY = "sql-trainer:theory-split-width";
+
 export function MathTrainerApp({ subject = MATH_SUBJECT }: { subject?: TrainerSubject }) {
   const { lessons: mathLessons, keys: KEYS } = subject;
   const allMathTasks = useMemo(() => mathLessons.flatMap((l) => l.tasks), [mathLessons]);
@@ -59,6 +63,20 @@ export function MathTrainerApp({ subject = MATH_SUBJECT }: { subject?: TrainerSu
   const [navOpen, setNavOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  // Erklärung daneben (Splitscreen): offen/zu und Breite bleiben über Aufgaben und Besuche erhalten
+  const [splitOpen, setSplitOpenState] = useState(() => typeof window !== "undefined" && localStorage.getItem(SPLIT_KEY) === "1");
+  const [splitWidth, setSplitWidthState] = useState(() => {
+    const w = typeof window !== "undefined" ? Number(localStorage.getItem(SPLIT_W_KEY)) : 0;
+    return w >= 320 ? w : 520;
+  });
+  const setSplitOpen = useCallback((open: boolean) => {
+    setSplitOpenState(open);
+    localStorage.setItem(SPLIT_KEY, open ? "1" : "0");
+  }, []);
+  const setSplitWidth = useCallback((w: number) => {
+    setSplitWidthState(w);
+    localStorage.setItem(SPLIT_W_KEY, String(Math.round(w)));
+  }, []);
   const lastInput = useRef<HTMLInputElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
 
@@ -201,7 +219,8 @@ export function MathTrainerApp({ subject = MATH_SUBJECT }: { subject?: TrainerSu
           </div>
         )}
 
-        <main ref={mainRef} className="min-w-0 flex-1 overflow-y-auto">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col md:flex-row">
+        <main ref={mainRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-3xl p-4 pb-16 sm:p-6">
             {!mounted ? null : !task ? (
               <TheoryView lesson={lesson} onStart={() => select(lesson.tasks[0].id)} />
@@ -288,7 +307,16 @@ export function MathTrainerApp({ subject = MATH_SUBJECT }: { subject?: TrainerSu
                     <Button variant="ghost" size="sm" onClick={() => setDrafts((d) => ({ ...d, [task.id]: {} }))} title="Alle Eingaben dieser Aufgabe löschen">
                       <Eraser aria-hidden /> Leeren
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => select(theoryId(lesson.id))}>
+                    <Button
+                      variant={splitOpen ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => setSplitOpen(!splitOpen)}
+                      aria-pressed={splitOpen}
+                      title="Erklärung neben der Aufgabe öffnen"
+                    >
+                      <Columns2 aria-hidden /> {splitOpen ? "Erklärung schließen" : "Erklärung daneben"}
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => select(theoryId(lesson.id))} title="Erklärung als ganze Seite öffnen">
                       <BookOpen aria-hidden /> Erklärung zu {lesson.label}
                     </Button>
                     {lastCheck && (
@@ -307,6 +335,19 @@ export function MathTrainerApp({ subject = MATH_SUBJECT }: { subject?: TrainerSu
             )}
           </div>
         </main>
+        {mounted && task && splitOpen && (
+          <>
+            <SplitHandle width={splitWidth} onWidth={setSplitWidth} />
+            <aside
+              aria-label="Erklärung"
+              className="h-[45%] shrink-0 border-t md:h-auto md:w-(--split-w) md:max-w-[calc(100%-360px)] md:border-t-0"
+              style={{ "--split-w": `${splitWidth}px` } as React.CSSProperties}
+            >
+              <TheorySplitPanel lessons={mathLessons} lessonId={lesson.id} onClose={() => setSplitOpen(false)} />
+            </aside>
+          </>
+        )}
+        </div>
       </div>
 
       <StatusBar

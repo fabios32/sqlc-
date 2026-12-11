@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { Monaco } from "@monaco-editor/react";
 import type { editor } from "monaco-editor";
-import { AlertTriangle, CheckCheck, ListChecks, Play, RotateCcw, Terminal } from "lucide-react";
+import { AlertTriangle, BookOpen, CheckCheck, ListChecks, Play, RotateCcw, Terminal } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { AppHeader, ProblemCounter, StatusBar } from "@/components/layout/app-chrome";
+import { CodeTheoryView } from "@/components/shared/code-theory-view";
 import { Button } from "@/components/ui/button";
 import { LessonSidebar } from "@/components/trainer/lesson-sidebar";
 import { csharpHintTitles, TaskPanel } from "@/components/trainer/task-panel";
@@ -25,6 +26,8 @@ import { ApiError, csharpApi } from "@/lib/api";
 import { CSHARP_TEMPLATE, CSHARP_TEMPLATE_CURSOR, type CodeDiagnostic, type PublicCSharpLesson } from "@/lib/csharp-types";
 import { getTaskProgress, lessonStats } from "@/lib/progress/model";
 import { CSHARP_STORAGE_KEY } from "@/lib/progress/store";
+import { CSHARP_THEORY } from "@/lib/theory/csharp";
+import { lessonIdOfTheory, theoryIdOf } from "@/lib/theory/types";
 import { cn } from "@/lib/utils";
 import { CSharpEditor } from "./csharp-editor";
 import { CSharpOutput, type CSharpRunState, ProblemList } from "./csharp-output";
@@ -38,6 +41,8 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
   const [cursor, setCursor] = useState({ line: 1, column: 1 });
 
   const [activeId, setActiveId] = useState(allTasks[0].id);
+  /** Lektion, deren Erklärseite gerade offen ist (statt einer Aufgabe). */
+  const [theoryLessonId, setTheoryLessonId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [runState, setRunState] = useState<CSharpRunState>({ kind: "idle" });
   const [bottomTab, setBottomTab] = useState<"output" | "problems">("output");
@@ -60,14 +65,18 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
   useEffect(() => {
     if (!loaded || mounted) return;
     const last = progress.lastTaskId;
+    const lastTheory = last ? lessonIdOfTheory(last) : null;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (last && allTasks.some((t) => t.id === last)) setActiveId(last);
+    // Beim ersten Besuch (oder wenn zuletzt eine Erklärung offen war) mit der Erklärung beginnen
+    else if (lastTheory && CSHARP_THEORY[lastTheory]) setTheoryLessonId(lastTheory);
+    else if (!last) setTheoryLessonId(lessons[0].id);
     setMounted(true);
-  }, [loaded, mounted, progress.lastTaskId, allTasks]);
+  }, [loaded, mounted, progress.lastTaskId, allTasks, lessons]);
 
   // Bearbeitungszeit messen
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || theoryLessonId) return;
     let since = document.visibilityState === "visible" ? Date.now() : null;
     const flush = () => {
       if (since !== null) {
@@ -88,7 +97,7 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", flush);
     };
-  }, [task.id, loaded, actions]);
+  }, [task.id, loaded, actions, theoryLessonId]);
 
   // Entwurf verzögert speichern
   useEffect(() => {
@@ -105,12 +114,18 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
 
   const selectTask = useCallback(
     (id: string) => {
+      const theoryOf = lessonIdOfTheory(id);
+      actions.setLastTask(id);
+      setNavOpen(false);
+      if (theoryOf) {
+        setTheoryLessonId(theoryOf);
+        return;
+      }
+      setTheoryLessonId(null);
       clearRuntimeMarker();
       setActiveId(id);
-      actions.setLastTask(id);
       setRunState({ kind: "idle" });
       setDiagnostics([]);
-      setNavOpen(false);
     },
     [actions, clearRuntimeMarker],
   );
@@ -201,7 +216,16 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
   const errorCount = diagnostics.filter((d) => d.severity === "error").length;
   const warnCount = diagnostics.length - errorCount;
 
-  const sidebar = <LessonSidebar lessons={lessons} progress={progress} activeTaskId={task.id} onSelect={selectTask} />;
+  const sidebarLessons = lessons.map((l) => ({ ...l, theoryId: CSHARP_THEORY[l.id] ? theoryIdOf(l.id) : undefined }));
+  const theoryLesson = theoryLessonId ? lessons.find((l) => l.id === theoryLessonId) : undefined;
+  const sidebar = (
+    <LessonSidebar
+      lessons={sidebarLessons}
+      progress={progress}
+      activeTaskId={theoryLesson ? theoryIdOf(theoryLesson.id) : task.id}
+      onSelect={selectTask}
+    />
+  );
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
@@ -230,8 +254,31 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
           </div>
         )}
 
-        <main className="flex min-w-0 flex-1 flex-col overflow-y-auto xl:grid xl:grid-cols-[minmax(360px,440px)_minmax(0,1fr)] xl:overflow-hidden">
+        {theoryLesson && (
+          <main className="min-w-0 flex-1 overflow-y-auto">
+            <CodeTheoryView
+              label={theoryLesson.label}
+              title={theoryLesson.title}
+              subtitle={theoryLesson.subtitle}
+              blocks={CSHARP_THEORY[theoryLesson.id] ?? []}
+              taskCount={theoryLesson.tasks.length}
+              onStart={() => selectTask(theoryLesson.tasks[0].id)}
+            />
+          </main>
+        )}
+        {/* Der Aufgabenbereich bleibt eingehängt (nur versteckt), damit der Editor seinen Zustand behält. */}
+        <main
+          className={cn(
+            "flex min-w-0 flex-1 flex-col overflow-y-auto xl:grid xl:grid-cols-[minmax(360px,440px)_minmax(0,1fr)] xl:overflow-hidden",
+            theoryLesson && "hidden xl:hidden",
+          )}
+        >
           <div className="border-b p-4 xl:overflow-y-auto xl:border-r xl:border-b-0">
+            {CSHARP_THEORY[lesson.id] && (
+              <Button variant="ghost" size="sm" className="-mt-1 mb-2 -ml-2" onClick={() => selectTask(theoryIdOf(lesson.id))}>
+                <BookOpen aria-hidden /> Erklärung zu {lesson.label}
+              </Button>
+            )}
             <TaskPanel
               key={task.id}
               lessonLabel={`${lesson.label} · ${lesson.title}`}
@@ -394,7 +441,7 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
               Zeile {cursor.line}, Spalte {cursor.column}
             </span>
             <span className="hidden sm:inline">
-              {lessonLabelShort} · Aufgabe {task.order}/{lesson.tasks.length}
+              {theoryLesson ? `${theoryLesson.label} · Erklärung` : `${lessonLabelShort} · Aufgabe ${task.order}/${lesson.tasks.length}`}
             </span>
           </>
         }

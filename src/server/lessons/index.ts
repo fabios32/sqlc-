@@ -5,13 +5,14 @@ import { lesson2 } from "./lesson-2";
 import { lesson3 } from "./lesson-3";
 import { lesson4 } from "./lesson-4";
 import { lesson5 } from "./lesson-5";
+import { lesson6 } from "./lesson-6";
 import type { LessonDefinition, TaskDefinition } from "./types";
 
 /**
  * Registrierte Lektionen. Neue Lektionen werden hier ergänzt
  * (siehe README, Abschnitt „Neue Lektion hinzufügen“).
  */
-export const lessons: LessonDefinition[] = [lesson1, lesson2, lesson3, lesson4, lesson5];
+export const lessons: LessonDefinition[] = [lesson1, lesson2, lesson3, lesson4, lesson5, lesson6];
 
 const taskIndex = new Map<string, TaskDefinition>(lessons.flatMap((l) => l.tasks.map((t) => [t.id, t])));
 

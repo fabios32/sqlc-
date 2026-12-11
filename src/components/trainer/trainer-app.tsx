@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { editor } from "monaco-editor";
-import { CheckCheck, Play, RotateCcw, Table2 } from "lucide-react";
+import { BookOpen, CheckCheck, Play, RotateCcw, Table2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,12 +15,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { AppHeader, ProblemCounter, StatusBar } from "@/components/layout/app-chrome";
+import { CodeTheoryView } from "@/components/shared/code-theory-view";
 import { Button } from "@/components/ui/button";
 import { useProgress } from "@/hooks/use-progress";
 import { useThemeMode } from "@/hooks/use-theme-mode";
 import { api, ApiError } from "@/lib/api";
 import { getTaskProgress, lessonStats } from "@/lib/progress/model";
 import type { CodeDiagnostic } from "@/lib/csharp-types";
+import { SQL_THEORY } from "@/lib/theory/sql";
+import { lessonIdOfTheory, theoryIdOf } from "@/lib/theory/types";
 import type { PublicLesson, SchemaTable } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { LessonSidebar } from "./lesson-sidebar";
@@ -38,6 +41,8 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
   const [cursor, setCursor] = useState({ line: 1, column: 1 });
 
   const [activeId, setActiveId] = useState(allTasks[0].id);
+  /** Lektion, deren Erklärseite gerade offen ist (statt einer Aufgabe). */
+  const [theoryLessonId, setTheoryLessonId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [runState, setRunState] = useState<RunState>({ kind: "idle" });
   const [bottomTab, setBottomTab] = useState<"result" | "schema">("result");
@@ -62,10 +67,14 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
     if (!loaded || restored.current) return;
     restored.current = true;
     const last = progress.lastTaskId;
+    const lastTheory = last ? lessonIdOfTheory(last) : null;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (last && allTasks.some((t) => t.id === last)) setActiveId(last);
+    // Beim ersten Besuch (oder wenn zuletzt eine Erklärung offen war) mit der Erklärung beginnen
+    else if (lastTheory && SQL_THEORY[lastTheory]) setTheoryLessonId(lastTheory);
+    else if (!last) setTheoryLessonId(lessons[0].id);
     setMounted(true);
-  }, [loaded, progress.lastTaskId, allTasks]);
+  }, [loaded, progress.lastTaskId, allTasks, lessons]);
 
   // Schema für Autovervollständigung und Vorschau
   useEffect(() => {
@@ -77,7 +86,7 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
 
   // Bearbeitungszeit messen, solange die Aufgabe offen und das Fenster sichtbar ist
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || theoryLessonId) return;
     let since = document.visibilityState === "visible" ? Date.now() : null;
     const flush = () => {
       if (since !== null) {
@@ -98,7 +107,7 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", flush);
     };
-  }, [task.id, loaded, actions]);
+  }, [task.id, loaded, actions, theoryLessonId]);
 
   // SQL-Entwurf verzögert speichern
   useEffect(() => {
@@ -110,11 +119,17 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
 
   const selectTask = useCallback(
     (id: string) => {
-      setActiveId(id);
+      const theoryOf = lessonIdOfTheory(id);
       actions.setLastTask(id);
+      setNavOpen(false);
+      if (theoryOf) {
+        setTheoryLessonId(theoryOf);
+        return;
+      }
+      setTheoryLessonId(null);
+      setActiveId(id);
       setRunState({ kind: "idle" });
       setDiagnostics([]);
-      setNavOpen(false);
     },
     [actions],
   );
@@ -186,8 +201,15 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
   };
   const nextTask = allTasks[allTasks.findIndex((t) => t.id === task.id) + 1];
 
+  const sidebarLessons = lessons.map((l) => ({ ...l, theoryId: SQL_THEORY[l.id] ? theoryIdOf(l.id) : undefined }));
+  const theoryLesson = theoryLessonId ? lessons.find((l) => l.id === theoryLessonId) : undefined;
   const sidebar = (
-    <LessonSidebar lessons={lessons} progress={progress} activeTaskId={task.id} onSelect={selectTask} />
+    <LessonSidebar
+      lessons={sidebarLessons}
+      progress={progress}
+      activeTaskId={theoryLesson ? theoryIdOf(theoryLesson.id) : task.id}
+      onSelect={selectTask}
+    />
   );
 
   return (
@@ -217,8 +239,31 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
           </div>
         )}
 
-        <main className="flex min-w-0 flex-1 flex-col overflow-y-auto xl:grid xl:grid-cols-[minmax(340px,420px)_minmax(0,1fr)] xl:overflow-hidden">
+        {theoryLesson && (
+          <main className="min-w-0 flex-1 overflow-y-auto">
+            <CodeTheoryView
+              label={`Lektion ${theoryLesson.order}`}
+              title={theoryLesson.title}
+              subtitle={theoryLesson.subtitle}
+              blocks={SQL_THEORY[theoryLesson.id] ?? []}
+              taskCount={theoryLesson.tasks.length}
+              onStart={() => selectTask(theoryLesson.tasks[0].id)}
+            />
+          </main>
+        )}
+        {/* Der Aufgabenbereich bleibt eingehängt (nur versteckt), damit der Editor seinen Zustand behält. */}
+        <main
+          className={cn(
+            "flex min-w-0 flex-1 flex-col overflow-y-auto xl:grid xl:grid-cols-[minmax(340px,420px)_minmax(0,1fr)] xl:overflow-hidden",
+            theoryLesson && "hidden xl:hidden",
+          )}
+        >
           <div className="border-b p-4 xl:overflow-y-auto xl:border-r xl:border-b-0">
+            {SQL_THEORY[lesson.id] && (
+              <Button variant="ghost" size="sm" className="-mt-1 mb-2 -ml-2" onClick={() => selectTask(theoryIdOf(lesson.id))}>
+                <BookOpen aria-hidden /> Erklärung zu Lektion {lesson.order}
+              </Button>
+            )}
             <TaskPanel
               key={task.id}
               lessonLabel={`Lektion ${lesson.order} · ${lesson.title}`}
@@ -349,7 +394,7 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
               Zeile {cursor.line}, Spalte {cursor.column}
             </span>
             <span className="hidden sm:inline">
-              {lessonLabelShort} · Aufgabe {task.order}/{lesson.tasks.length}
+              {theoryLesson ? `${`Lektion ${theoryLesson.order}`} · Erklärung` : `${lessonLabelShort} · Aufgabe ${task.order}/${lesson.tasks.length}`}
             </span>
           </>
         }

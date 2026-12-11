@@ -14,11 +14,12 @@ async function check(taskId: string, sql: string) {
 }
 
 describe("Aufbau der Lektionen", () => {
-  test("Lektion 1 bis 5 mit je 8 Aufgaben", () => {
-    expect(lessons.map((l) => l.order)).toEqual([1, 2, 3, 4, 5]);
+  test("Lektion 1 bis 5 mit je 8 Aufgaben, Lektion 6 mit 9", () => {
+    expect(lessons.map((l) => l.order)).toEqual([1, 2, 3, 4, 5, 6]);
     for (const l of lessons) {
-      expect(l.tasks).toHaveLength(8);
-      expect(l.tasks.map((t) => t.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+      const n = l.order === 6 ? 9 : 8;
+      expect(l.tasks).toHaveLength(n);
+      expect(l.tasks.map((t) => t.order)).toEqual(Array.from({ length: n }, (_, i) => i + 1));
     }
     const ids = allTasks().map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -86,6 +87,16 @@ const wrong: [string, string, string, FeedbackCode][] = [
   ["lesson-5-task-8", "nur LEFT JOIN", "SELECT l.Ort, l.Bezeichnung AS Lager, ab.Name AS Abteilung FROM Lager l LEFT JOIN Abteilungen ab ON l.Ort = ab.Ort ORDER BY Ort, Lager, Abteilung", "TOO_FEW_ROWS"],
   ["lesson-5-task-8", "UNION ALL", "SELECT l.Ort, l.Bezeichnung AS Lager, ab.Name AS Abteilung FROM Lager l LEFT JOIN Abteilungen ab ON l.Ort = ab.Ort UNION ALL SELECT ab.Ort, l.Bezeichnung, ab.Name FROM Lager l RIGHT JOIN Abteilungen ab ON l.Ort = ab.Ort ORDER BY Ort, Lager, Abteilung", "DUPLICATES"],
   ["lesson-5-task-8", "Ort im zweiten Teil aus Lager", "SELECT l.Ort, l.Bezeichnung AS Lager, ab.Name AS Abteilung FROM Lager l LEFT JOIN Abteilungen ab ON l.Ort = ab.Ort UNION SELECT l.Ort, l.Bezeichnung, ab.Name FROM Lager l RIGHT JOIN Abteilungen ab ON l.Ort = ab.Ort ORDER BY Ort, Lager, Abteilung", "VALUES"],
+  // Lektion 6
+  ["lesson-6-task-1", "Ort vergessen", "SELECT Nachname, Vorname, Beruf FROM Angestellte WHERE Ang_Nr IN (SELECT Leiter FROM Abteilungen) ORDER BY Nachname", "TOO_MANY_ROWS"],
+  ["lesson-6-task-2", "MIN statt MAX", "SELECT t.Bezeichnung AS Teil, l.Name AS Lieferant, lp.Einkaufspreis FROM Lieferprogramme lp JOIN Teile t ON lp.TNr = t.TNr JOIN Lieferanten l ON lp.Lief_Nr = l.Lief_Nr WHERE lp.Einkaufspreis = (SELECT MIN(Einkaufspreis) FROM Lieferprogramme)", "VALUES"],
+  ["lesson-6-task-3", "NULL in der ALL-Liste", "SELECT Ang_Nr, Nachname, Vorname, Eintrittsdatum FROM Angestellte WHERE Eintrittsdatum < ALL (SELECT (SELECT a.Eintrittsdatum FROM Angestellte a WHERE a.Ang_Nr = ab.Leiter) FROM Abteilungen ab) ORDER BY Eintrittsdatum", "HIDDEN_DATA"],
+  ["lesson-6-task-3", "ANY statt ALL", "SELECT Ang_Nr, Nachname, Vorname, Eintrittsdatum FROM Angestellte WHERE Eintrittsdatum < ANY (SELECT Eintrittsdatum FROM Angestellte WHERE Ang_Nr IN (SELECT Leiter FROM Abteilungen)) ORDER BY Eintrittsdatum", "TOO_MANY_ROWS"],
+  ["lesson-6-task-4", "Beruf nicht geprüft", "SELECT Nachname, Vorname, Beruf, Gehalt FROM Angestellte WHERE Gehalt > (SELECT Gehalt FROM Angestellte WHERE Nachname = 'Kussmann') ORDER BY Gehalt DESC", "TOO_MANY_ROWS"],
+  ["lesson-6-task-6", "Angebote mitgezählt", "SELECT Art_Nr, Bezeichnung FROM Artikel WHERE Art_Nr NOT IN (SELECT ap.Art_Nr FROM Auftragspositionen ap JOIN Auftraege au ON ap.AuftragsNr = au.AuftragsNr WHERE au.Kun_Nr = 3) ORDER BY Art_Nr", "TOO_FEW_ROWS"],
+  ["lesson-6-task-7", "ohne Abteilung mitgezählt", "SELECT d.Abt_Nr, d.Durchschnittsgehalt, g.Geh_Klasse FROM (SELECT Abt_Nr, ROUND(AVG(Gehalt), 2) AS Durchschnittsgehalt FROM Angestellte GROUP BY Abt_Nr) d JOIN Geh_Klassen g ON d.Durchschnittsgehalt BETWEEN g.Min_Gehalt AND g.Max_Gehalt ORDER BY d.Abt_Nr", "TOO_MANY_ROWS"],
+  ["lesson-6-task-8", "alle Angestellten gezählt", "SELECT ROUND(AVG(f.Anzahl), 2) AS Frauen_je_Abteilung FROM (SELECT Abt_Nr, COUNT(*) AS Anzahl FROM Angestellte WHERE Abt_Nr IS NOT NULL GROUP BY Abt_Nr) f", "VALUES"],
+  ["lesson-6-task-9", "MAX statt MIN", "SELECT Ang_Nr, Gehalt FROM Angestellte WHERE Gehalt = (SELECT MAX(Gehalt) FROM Angestellte)", "VALUES"],
 ];
 
 describe("falsche Lösungen werden erkannt", () => {
@@ -102,6 +113,9 @@ describe("gleichwertige andere Lösungswege werden akzeptiert", () => {
     ["lesson-4-task-6", "SELECT TNr, Bezeichnung FROM Teile WHERE TNr NOT IN (SELECT TNr FROM Lieferprogramme) ORDER BY TNr"],
     ["lesson-5-task-2", "select AN.nachname, AN.vorname, AU.auftragsnr from Angestellte AN left join Auftraege AU on AU.Ang_Nr = AN.Ang_Nr where AN.Abt_Nr = 3 order by 1, 3"],
     ["lesson-5-task-5", "SELECT an.Nachname, an.Vorname, IFNULL(ab.Name, 'ohne Abteilung') AS Abteilung FROM Abteilungen ab RIGHT JOIN Angestellte an ON an.Abt_Nr = ab.Abt_Nr WHERE an.Ort = 'Gladbeck' ORDER BY an.Nachname"],
+    ["lesson-6-task-5", "SELECT t.TNr, t.Bezeichnung FROM Teile t LEFT JOIN Lieferprogramme lp ON t.TNr = lp.TNr WHERE lp.TNr IS NULL ORDER BY t.TNr"],
+    ["lesson-6-task-9", "SELECT Ang_Nr, Gehalt FROM Angestellte WHERE Gehalt <= ALL (SELECT Gehalt FROM Angestellte)"],
+    ["lesson-6-task-3", "SELECT Ang_Nr, Nachname, Vorname, Eintrittsdatum FROM Angestellte WHERE Eintrittsdatum < (SELECT MIN(a.Eintrittsdatum) FROM Angestellte a JOIN Abteilungen ab ON a.Ang_Nr = ab.Leiter) ORDER BY Eintrittsdatum"],
     ["lesson-5-task-8", "SELECT COALESCE(l.Ort, ab.Ort) AS Ort, l.Bezeichnung AS Lager, ab.Name AS Abteilung FROM Lager l LEFT JOIN Abteilungen ab ON l.Ort = ab.Ort UNION SELECT ab.Ort, l.Bezeichnung, ab.Name FROM Abteilungen ab LEFT JOIN Lager l ON l.Ort = ab.Ort ORDER BY Ort, Lager, Abteilung"],
   ])("%s", async (taskId, sql) => {
     expect((await check(taskId, sql)).status).toBe("correct");

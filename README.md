@@ -9,7 +9,7 @@ In beiden Editoren werden Fehler schon beim Tippen **rot unterstrichen**, fragw�
 
 ### SQL-Lektionen
 
-Enthalten sind die Lektionen 1 bis 5 mit je 8 Aufgaben:
+Enthalten sind die Lektionen 1 bis 6 (Lektion 1–5 mit je 8 Aufgaben, Lektion 6 mit 9):
 
 | Lektion | Thema | Inhalte |
 | --- | --- | --- |
@@ -18,6 +18,9 @@ Enthalten sind die Lektionen 1 bis 5 mit je 8 Aufgaben:
 | 3 | Gruppierung | COUNT, SUM, AVG, MIN, MAX, GROUP BY, HAVING |
 | 4 | Joins | INNER JOIN über mehrere Tabellen, LEFT JOIN, Self Join |
 | 5 | Outer Joins | LEFT/RIGHT JOIN, Zeilen ohne Partner (IS NULL), ON vs. WHERE, COUNT(spalte), COALESCE, FULL OUTER JOIN mit UNION |
+| 6 | Unterabfragen | Unterabfrage als Wert, Werteliste (IN, NOT IN, ANY, ALL) und Tabelle in FROM, NULL in Wertelisten |
+
+Jede SQL- und C#-Lektion beginnt wie in Mathe mit einer **Erklärseite** (Einfach erklärt, Merke, Beispiel, Vorsicht). Die Texte stehen in `src/lib/theory/sql.ts` und `src/lib/theory/csharp.ts`; `tests/theory.test.ts` prüft, dass jede Lektion eine hat und jedes SQL-Beispiel auf der ByceDB läuft.
 
 ### C#-Lektionen
 
@@ -257,6 +260,7 @@ Das Modell (`src/lib/progress/model.ts`) besteht aus reinen Funktionen. Der Spei
    - Spaltennamen und Aliase immer ausdrücklich nennen, damit die Aufgabe eindeutig prüfbar ist.
    - Nur Tabellen und Spalten aus `db/byce_komplett.sql` verwenden.
 2. **Registrieren:** in `src/server/lessons/index.ts` im Array `lessons` eintragen.
+   Die Erklärseite kommt in `src/lib/theory/sql.ts` unter der Lektions-ID dazu (erster Kasten „idea“). Beispiele dort dürfen keine Aufgabe lösen.
 3. **Prüfdaten ergänzen:** In `db/pruefdaten.sql` Zeilen hinzufügen, für die eine falsche oder fest verdrahtete Abfrage ein anderes Ergebnis liefert als die Musterlösung. Danach `npm run db:reload` ausführen.
 4. **Kontrollieren:**
    - `PRINT_SOLUTIONS=1 npx vitest run tests/print-solutions.test.ts` – Ergebnisse auf beiden Datenbanken ansehen.
@@ -278,6 +282,7 @@ Bestehende Lektionen bleiben dabei unverändert. Neue Lektionen kommen nur aus v
      - `hints` (3 Stufen: allgemein, benötigte Bausteine, Aufbau des Codes)
    - Namen von Klassen, Eigenschaften und Methoden im Text genau vorgeben, damit die Prüfung sie findet.
 2. **Registrieren:** in `src/server/csharp/lessons/index.ts` im Array `csharpLessons` eintragen.
+   Die Erklärseite kommt in `src/lib/theory/csharp.ts` unter der Lektions-ID dazu.
 3. **Kontrollieren:** In `tests/csharp.test.ts` die erwarteten Lektionen anpassen und falsche Varianten ergänzen, dann `npm test`, `npm run typecheck`, `npm run lint`.
 
 ## Neue Mathe-Lektion hinzufügen

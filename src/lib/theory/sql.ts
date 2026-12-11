@@ -515,4 +515,80 @@ ORDER BY a.Abt_Nr;
 - Eine Unterabfrage in FROM ohne Alias gibt einen Fehler.`,
     },
   ],
+  "lesson-7": [
+    {
+      kind: "idea",
+      title: "Worum geht es?",
+      md: `Hier kommt alles zusammen. Die Abfragen sind lang – aber keine ist schwer, wenn man sie **in Stücken** baut, wie ein Haus aus Bausteinen:
+
+- Erst überlegen: **Welche Zahlen** brauche ich, und **aus welchen Tabellen** kommen sie?
+- Jede Zahl erst **allein** ausrechnen und ausführen.
+- Erst wenn jedes Stück stimmt, die Stücke mit Joins oder Unterabfragen zusammensetzen.
+
+Nach jedem Schritt auf **Ausführen** drücken und das Zwischenergebnis ansehen – nicht alles auf einmal schreiben.`,
+    },
+    {
+      kind: "rule",
+      title: "Die gefährlichste Falle: doppelt gezählt",
+      md: `Hängt man an eine Tabelle **zwei** andere Tabellen, die jeweils mehrere passende Zeilen haben, wird **jede mit jeder** kombiniert.
+
+Ein Artikel mit 3 Auftragspositionen und 2 Lagerplätzen ergibt nach beiden Joins **3 × 2 = 6 Zeilen**. \`SUM(Menge)\` zählt dann jede Menge doppelt, \`SUM(Bestand)\` jeden Bestand dreifach – ohne Fehlermeldung.
+
+**Abhilfe:** Jede Seite **vorher** in einer Unterabfrage in FROM zusammenfassen (eine Zeile je Artikel) und erst dann verbinden.`,
+    },
+    {
+      kind: "example",
+      title: "Zwei Kennzahlen sauber getrennt",
+      md: `\`\`\`sql
+SELECT ab.Name, m.Anzahl, v.Vorgaenge
+FROM Abteilungen ab
+LEFT JOIN (SELECT Abt_Nr, COUNT(*) AS Anzahl FROM Angestellte GROUP BY Abt_Nr) m ON m.Abt_Nr = ab.Abt_Nr
+LEFT JOIN (
+  SELECT an.Abt_Nr, COUNT(*) AS Vorgaenge
+  FROM Auftraege au JOIN Angestellte an ON au.Ang_Nr = an.Ang_Nr
+  GROUP BY an.Abt_Nr
+) v ON v.Abt_Nr = ab.Abt_Nr
+ORDER BY ab.Name;
+\`\`\`
+
+Jede Unterabfrage liefert **eine Zeile je Abteilung** – deshalb kann beim Verbinden nichts doppelt gezählt werden.`,
+    },
+    {
+      kind: "rule",
+      title: "Fallunterscheidung mit CASE",
+      md: `\`CASE\` ist das „wenn – dann – sonst“ von SQL. Es liefert je Zeile einen Wert:
+
+\`\`\`sql
+SELECT Nachname, Gehalt,
+       CASE WHEN Gehalt >= 5000 THEN 'hoch'
+            WHEN Gehalt >= 3000 THEN 'mittel'
+            ELSE 'niedrig' END AS Stufe
+FROM Angestellte
+ORDER BY Gehalt DESC;
+\`\`\`
+
+Die Bedingungen werden **von oben nach unten** geprüft, die erste zutreffende gewinnt. \`END\` nicht vergessen.`,
+    },
+    {
+      kind: "rule",
+      title: "Anteile in Prozent",
+      md: `Ein Anteil ist **Teil × 100 / Ganzes**. Das Ganze ist meist **eine** Zahl über alle Zeilen – also eine Unterabfrage:
+
+\`\`\`sql
+SELECT Beruf, COUNT(*) AS Anzahl,
+       ROUND(COUNT(*) * 100 / (SELECT COUNT(*) FROM Angestellte), 1) AS Prozent
+FROM Angestellte
+GROUP BY Beruf
+ORDER BY Anzahl DESC, Beruf;
+\`\`\``,
+    },
+    {
+      kind: "pitfall",
+      title: "Typische Fehler",
+      md: `- **Doppelt gezählt** (siehe oben): Summen sind plötzlich zu groß, \`COUNT(*)\` zählt Positionen statt Aufträge. Hilft: Unterabfrage in FROM oder \`COUNT(DISTINCT …)\`.
+- Ein **INNER JOIN** irgendwo in einer Kette von LEFT JOINs wirft die Zeilen ohne Partner wieder raus.
+- Bedingungen wie „nur Aufträge“ müssen in **jeder** Teilabfrage stehen, die Aufträge auswertet – auch in der Unterabfrage für das Ganze.
+- NULL aus LEFT JOINs mit \`COALESCE\` ersetzen, **bevor** man damit rechnet oder vergleicht.`,
+    },
+  ],
 };

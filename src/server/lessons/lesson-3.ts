@@ -30,7 +30,7 @@ export const lesson3: LessonDefinition = {
       order: 2,
       title: "Kunden mit Vorgängen",
       description:
-        "Wie viele verschiedene Kunden haben bereits mindestens einen Auftrag oder ein Angebot erhalten? Werten Sie dazu die Tabelle Auftraege aus und nennen Sie die Ergebnisspalte Anzahl_Kunden.",
+        "Wie viele verschiedene Kunden hatten schon mindestens einen Vorgang? Spaltenname: Anzahl_Kunden.",
       difficulty: "easy",
       topics: ["COUNT DISTINCT"],
       expectedColumns: ["Anzahl_Kunden"],
@@ -45,7 +45,7 @@ export const lesson3: LessonDefinition = {
       order: 3,
       title: "Sortiment nach Artikeltyp",
       description:
-        "Wie viele Artikel gibt es je Artikeltyp? Geben Sie Artikel_Typ und Anzahl_Artikel aus. Sortieren Sie nach Anzahl_Artikel absteigend und bei Gleichstand nach Artikel_Typ aufsteigend.",
+        "Anzahl der Artikel je Artikeltyp. Ausgabe: Artikel_Typ, Anzahl_Artikel – sortiert nach Anzahl_Artikel (meiste zuerst), dann Artikel_Typ.",
       difficulty: "medium",
       topics: ["GROUP BY", "COUNT", "ORDER BY"],
       expectedColumns: ["Artikel_Typ", "Anzahl_Artikel"],
@@ -62,7 +62,7 @@ export const lesson3: LessonDefinition = {
       order: 4,
       title: "Bestellmengen je Artikel",
       description:
-        "Ermitteln Sie aus den Auftragspositionen für jeden Artikel (Art_Nr) die insgesamt bestellte Menge – Aufträge und Angebote zusammen. Geben Sie Art_Nr und Gesamtmenge aus. Sortieren Sie nach Gesamtmenge absteigend und bei Gleichstand nach Art_Nr aufsteigend.",
+        "Insgesamt bestellte Menge je Artikel über alle Vorgänge. Ausgabe: Art_Nr, Gesamtmenge – sortiert nach Gesamtmenge (größte zuerst), dann Art_Nr.",
       difficulty: "medium",
       topics: ["GROUP BY", "SUM", "ORDER BY"],
       expectedColumns: ["Art_Nr", "Gesamtmenge"],
@@ -79,7 +79,7 @@ export const lesson3: LessonDefinition = {
       order: 5,
       title: "Kennzahlen der Lieferprogramme",
       description:
-        "Erstellen Sie für jeden Lieferanten (Lief_Nr) eine Kennzahlenübersicht seines Lieferprogramms: die Anzahl der Teile (Anzahl_Teile), den niedrigsten Einkaufspreis (Min_Preis) und den höchsten Einkaufspreis (Max_Preis). Sortieren Sie nach Lief_Nr.",
+        "Kennzahlen je Lieferant: Lief_Nr, Anzahl_Teile, Min_Preis und Max_Preis (Einkaufspreise) – sortiert nach Lief_Nr.",
       difficulty: "medium",
       topics: ["GROUP BY", "COUNT", "MIN", "MAX"],
       expectedColumns: ["Lief_Nr", "Anzahl_Teile", "Min_Preis", "Max_Preis"],
@@ -96,7 +96,7 @@ export const lesson3: LessonDefinition = {
       order: 6,
       title: "Mehrfach lieferbare Teile",
       description:
-        "Welche Teile (TNr) werden von mehr als einem Lieferanten angeboten? Geben Sie TNr, die Anzahl der Lieferanten als Anzahl_Lieferanten und den durchschnittlichen Einkaufspreis auf zwei Nachkommastellen gerundet als Durchschnittspreis aus. Sortieren Sie nach TNr.",
+        "Welche Teile bieten mehrere Lieferanten an? Ausgabe: TNr, Anzahl_Lieferanten, Durchschnittspreis (2 Nachkommastellen) – sortiert nach TNr.",
       difficulty: "medium",
       topics: ["HAVING", "AVG", "ROUND", "GROUP BY"],
       expectedColumns: ["TNr", "Anzahl_Lieferanten", "Durchschnittspreis"],
@@ -113,7 +113,7 @@ export const lesson3: LessonDefinition = {
       order: 7,
       title: "Gehaltssummen der Abteilungen",
       description:
-        "Ermitteln Sie für jede Abteilung (Abt_Nr) die Summe der Monatsgehälter als Gehaltssumme. Berücksichtigen Sie nur Angestellte, die einer Abteilung zugeordnet sind, und zeigen Sie nur Abteilungen mit einer Gehaltssumme von mehr als 15.000 €. Sortieren Sie absteigend nach Gehaltssumme.",
+        "Gehaltssumme je Abteilung, nur Abteilungen über 15.000 €. Angestellte ohne Abteilung zählen nicht. Ausgabe: Abt_Nr, Gehaltssumme – sortiert nach Gehaltssumme, größte zuerst.",
       difficulty: "hard",
       topics: ["WHERE vor GROUP BY", "HAVING", "SUM", "IS NOT NULL"],
       expectedColumns: ["Abt_Nr", "Gehaltssumme"],
@@ -130,7 +130,7 @@ export const lesson3: LessonDefinition = {
       order: 8,
       title: "Bilanz der Sachbearbeitung",
       description:
-        "Werten Sie nur Vorgänge vom Typ „Auftrag“ aus. Ermitteln Sie je bearbeitendem Angestellten (Ang_Nr) die Anzahl der Aufträge (Anzahl_Auftraege), das früheste Bestelldatum (Erste_Bestellung) und die durchschnittliche Lieferdauer in Tagen zwischen Bestell- und Lieferdatum, gerundet auf eine Nachkommastelle (Durchschnitt_Lieferdauer). Sortieren Sie nach Anzahl_Auftraege absteigend und bei Gleichstand nach Ang_Nr aufsteigend.",
+        "Nur Aufträge: je bearbeitendem Angestellten Ang_Nr, Anzahl_Auftraege, Erste_Bestellung und Durchschnitt_Lieferdauer (Tage von Bestellung bis Lieferung, 1 Nachkommastelle). Sortiert nach Anzahl_Auftraege (meiste zuerst), dann Ang_Nr.",
       difficulty: "hard",
       topics: ["GROUP BY", "COUNT", "MIN", "AVG", "DATEDIFF", "ROUND"],
       expectedColumns: ["Ang_Nr", "Anzahl_Auftraege", "Erste_Bestellung", "Durchschnitt_Lieferdauer"],

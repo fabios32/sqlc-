@@ -17,7 +17,7 @@ export const lesson1: LessonDefinition = {
       order: 1,
       title: "Lagerstandorte",
       description:
-        "Die Logistik braucht eine Übersicht aller Lager. Geben Sie für jedes Lager die Lagernummer (LaNr), die Bezeichnung und den Ort aus.",
+        "Geben Sie LaNr, Bezeichnung und Ort aller Lager aus.",
       difficulty: "easy",
       topics: ["SELECT", "Spaltenauswahl"],
       expectedColumns: ["LaNr", "Bezeichnung", "Ort"],
@@ -32,7 +32,7 @@ export const lesson1: LessonDefinition = {
       order: 2,
       title: "Wohnorte der Belegschaft",
       description:
-        "In welchen Orten wohnen Angestellte? Jeder Ort soll nur einmal erscheinen. Sortieren Sie die Orte alphabetisch aufsteigend.",
+        "In welchen Orten wohnen Angestellte? Jeder Ort nur einmal, alphabetisch sortiert.",
       difficulty: "easy",
       topics: ["DISTINCT", "ORDER BY"],
       expectedColumns: ["Ort"],
@@ -48,7 +48,7 @@ export const lesson1: LessonDefinition = {
       order: 3,
       title: "Gutverdiener",
       description:
-        "Welche Angestellten verdienen monatlich mehr als 5.000 €? Geben Sie Ang_Nr, Nachname, Vorname und Gehalt aus – absteigend nach Gehalt sortiert.",
+        "Wer verdient mehr als 5.000 € im Monat? Ausgabe: Ang_Nr, Nachname, Vorname, Gehalt – sortiert nach Gehalt, höchstes zuerst.",
       difficulty: "easy",
       topics: ["WHERE", "Vergleichsoperatoren", "ORDER BY DESC"],
       expectedColumns: ["Ang_Nr", "Nachname", "Vorname", "Gehalt"],
@@ -65,7 +65,7 @@ export const lesson1: LessonDefinition = {
       order: 4,
       title: "Noch kein Lieferdatum",
       description:
-        "Für welche Vorgänge (Aufträge und Angebote) ist noch kein Lieferdatum eingetragen? Geben Sie AuftragsNr, Auftrags_Typ und Bestelldatum aus, aufsteigend sortiert nach AuftragsNr.",
+        "Welche Vorgänge haben noch kein Lieferdatum? Ausgabe: AuftragsNr, Auftrags_Typ, Bestelldatum – sortiert nach AuftragsNr.",
       difficulty: "easy",
       topics: ["IS NULL", "WHERE", "ORDER BY"],
       expectedColumns: ["AuftragsNr", "Auftrags_Typ", "Bestelldatum"],
@@ -82,7 +82,7 @@ export const lesson1: LessonDefinition = {
       order: 5,
       title: "Mavic-Teile",
       description:
-        "Der Einkauf sucht alle Teile, in deren Bezeichnung „Mavic“ vorkommt – egal an welcher Stelle. Geben Sie TNr und Bezeichnung aus, aufsteigend nach TNr sortiert.",
+        "Welche Teile haben „Mavic“ in der Bezeichnung? Ausgabe: TNr, Bezeichnung – sortiert nach TNr.",
       difficulty: "medium",
       topics: ["LIKE", "Platzhalter %", "ORDER BY"],
       expectedColumns: ["TNr", "Bezeichnung"],
@@ -98,7 +98,7 @@ export const lesson1: LessonDefinition = {
       order: 6,
       title: "Einstellungen 2010 bis 2015",
       description:
-        "Welche Angestellten sind im Zeitraum vom 01.01.2010 bis einschließlich 31.12.2015 eingetreten? Geben Sie Nachname, Vorname und Eintrittsdatum aus. Sortieren Sie nach Eintrittsdatum aufsteigend und bei gleichem Datum nach Nachname aufsteigend.",
+        "Wer ist in den Jahren 2010 bis 2015 eingetreten? Ausgabe: Nachname, Vorname, Eintrittsdatum – sortiert nach Eintrittsdatum, dann Nachname.",
       difficulty: "medium",
       topics: ["BETWEEN", "Datumswerte", "ORDER BY mehrere Spalten"],
       expectedColumns: ["Nachname", "Vorname", "Eintrittsdatum"],
@@ -115,7 +115,7 @@ export const lesson1: LessonDefinition = {
       order: 7,
       title: "Netto-Jahresgehalt in der Datenverarbeitung",
       description:
-        "Berechnen Sie für alle Angestellten der Abteilung 6 das Netto-Jahresgehalt: (Monatsgehalt minus Abzüge) mal 12. Geben Sie Ang_Nr, Nachname und die berechnete Spalte Netto_Jahresgehalt aus. Sortieren Sie absteigend nach Netto_Jahresgehalt.",
+        "Netto-Jahresgehalt (Gehalt nach Abzügen, aufs Jahr gerechnet) aller Angestellten der Abteilung 6. Ausgabe: Ang_Nr, Nachname, Netto_Jahresgehalt – sortiert nach Netto_Jahresgehalt, höchstes zuerst.",
       difficulty: "medium",
       topics: ["berechnete Spalten", "Alias", "Operatorreihenfolge", "ORDER BY"],
       expectedColumns: ["Ang_Nr", "Nachname", "Netto_Jahresgehalt"],
@@ -132,7 +132,7 @@ export const lesson1: LessonDefinition = {
       order: 8,
       title: "Kundenauswahl für ein Mailing",
       description:
-        "Für ein Mailing werden alle Kunden aus Köln oder Gummersbach benötigt, deren Nachname nicht mit „F“ beginnt. Geben Sie Kun_Nr, Nachname, Vorname und Ort aus. Sortieren Sie nach Ort aufsteigend und innerhalb eines Ortes nach Nachname aufsteigend.",
+        "Kunden aus Köln oder Gummersbach, deren Nachname nicht mit F beginnt. Ausgabe: Kun_Nr, Nachname, Vorname, Ort – sortiert nach Ort, dann Nachname.",
       difficulty: "hard",
       topics: ["IN", "NOT LIKE", "AND/OR", "ORDER BY mehrere Spalten"],
       expectedColumns: ["Kun_Nr", "Nachname", "Vorname", "Ort"],

@@ -17,7 +17,7 @@ export const lesson2: LessonDefinition = {
       order: 1,
       title: "Anschriften der Lieferanten",
       description:
-        "Erstellen Sie eine Adressliste der Lieferanten. Geben Sie den Namen und eine Spalte Anschrift aus, die Straße und Ort in der Form „Musterweg, Musterstadt“ enthält (Straße, Komma, Leerzeichen, Ort). Sortieren Sie nach Name aufsteigend.",
+        "Adressliste der Lieferanten: Name und Anschrift im Format „Straße, Ort“. Sortiert nach Name.",
       difficulty: "easy",
       topics: ["CONCAT", "Alias", "ORDER BY"],
       expectedColumns: ["Name", "Anschrift"],
@@ -33,7 +33,7 @@ export const lesson2: LessonDefinition = {
       order: 2,
       title: "Zu lange Teilebezeichnungen",
       description:
-        "Für neue Etiketten dürfen Bezeichnungen höchstens 20 Zeichen lang sein. Welche Teile haben eine längere Bezeichnung? Geben Sie TNr, Bezeichnung und die Länge der Bezeichnung als Spalte Zeichenanzahl aus. Sortieren Sie nach Zeichenanzahl absteigend und bei gleicher Länge nach TNr aufsteigend.",
+        "Welche Teile haben eine Bezeichnung mit mehr als 20 Zeichen? Ausgabe: TNr, Bezeichnung, Zeichenanzahl – sortiert nach Zeichenanzahl (längste zuerst), dann TNr.",
       difficulty: "easy",
       topics: ["CHAR_LENGTH / LENGTH", "WHERE mit Funktion", "ORDER BY"],
       expectedColumns: ["TNr", "Bezeichnung", "Zeichenanzahl"],
@@ -50,7 +50,7 @@ export const lesson2: LessonDefinition = {
       order: 3,
       title: "Kundencodes",
       description:
-        "Jeder Kunde erhält einen Kundencode: die ersten drei Buchstaben des Nachnamens in Großbuchstaben, ein Bindestrich und die Kundennummer – z. B. „ABC-12“. Geben Sie Kun_Nr, Nachname und Kundencode aus, sortiert nach Kun_Nr.",
+        "Kundencode: die ersten drei Buchstaben des Nachnamens in Großbuchstaben, ein Bindestrich und die Kundennummer (z. B. „ABC-12“). Ausgabe: Kun_Nr, Nachname, Kundencode – sortiert nach Kun_Nr.",
       difficulty: "medium",
       topics: ["SUBSTRING", "UPPER", "CONCAT", "verschachtelte Funktionen"],
       expectedColumns: ["Kun_Nr", "Nachname", "Kundencode"],
@@ -67,7 +67,7 @@ export const lesson2: LessonDefinition = {
       order: 4,
       title: "Bruttopreise",
       description:
-        "Die Verkaufspreise in der Tabelle Artikel sind Nettopreise. Geben Sie für alle Artikel Bezeichnung, Verkaufspreis und den Bruttopreis inklusive 19 % Mehrwertsteuer aus. Runden Sie den Bruttopreis auf ganze Euro und nennen Sie die Spalte Bruttopreis. Sortieren Sie absteigend nach Bruttopreis.",
+        "Bruttopreis aller Artikel inklusive 19 % MwSt., auf ganze Euro. Ausgabe: Bezeichnung, Verkaufspreis, Bruttopreis – sortiert nach Bruttopreis, höchster zuerst.",
       difficulty: "medium",
       topics: ["ROUND", "berechnete Spalten", "ORDER BY"],
       expectedColumns: ["Bezeichnung", "Verkaufspreis", "Bruttopreis"],
@@ -84,7 +84,7 @@ export const lesson2: LessonDefinition = {
       order: 5,
       title: "Volle Paletten im Verladelager",
       description:
-        "Im Verladelager (LaNr 3) passen 30 Fahrräder auf eine Palette. Geben Sie für jeden dort gelagerten Artikel Art_Nr, Bestand und die Anzahl vollständig gefüllter Paletten als Spalte Volle_Paletten aus. Es zählen nur ganze Paletten – nicht runden, sondern die Nachkommastellen abschneiden. Sortieren Sie nach Art_Nr.",
+        "Im Verladelager (LaNr 3) passen 30 Räder auf eine Palette. Wie viele volle Paletten ergibt der Bestand je Artikel? Ausgabe: Art_Nr, Bestand, Volle_Paletten – sortiert nach Art_Nr.",
       difficulty: "medium",
       topics: ["TRUNCATE", "Division", "Unterschied ROUND/TRUNCATE"],
       expectedColumns: ["Art_Nr", "Bestand", "Volle_Paletten"],
@@ -101,7 +101,7 @@ export const lesson2: LessonDefinition = {
       order: 6,
       title: "Bestellungen im ersten Quartal 2026",
       description:
-        "Geben Sie alle Vorgänge (Aufträge und Angebote) aus, die im ersten Quartal 2026 (Januar bis März) bestellt wurden. Ausgabe: AuftragsNr, Bestelldatum und der Bestellmonat als Zahl in der Spalte Monat. Sortieren Sie nach Bestelldatum aufsteigend.",
+        "Alle Vorgänge aus dem ersten Quartal 2026. Ausgabe: AuftragsNr, Bestelldatum und der Monat als Zahl (Monat) – sortiert nach Bestelldatum.",
       difficulty: "medium",
       topics: ["YEAR", "MONTH", "Datumsfunktionen in WHERE"],
       expectedColumns: ["AuftragsNr", "Bestelldatum", "Monat"],
@@ -118,7 +118,7 @@ export const lesson2: LessonDefinition = {
       order: 7,
       title: "Zahlungsziel berechnen",
       description:
-        "Kunden müssen 30 Tage nach der Lieferung bezahlen. Geben Sie für alle Vorgänge vom Typ „Auftrag“ die AuftragsNr, das Lieferdatum und das Zahlungsziel aus. Das Zahlungsziel soll im Format TT.MM.JJJJ (z. B. 05.03.2026) erscheinen. Sortieren Sie nach AuftragsNr.",
+        "Bei Aufträgen ist 30 Tage nach der Lieferung zu zahlen. Ausgabe: AuftragsNr, Lieferdatum, Zahlungsziel im Format TT.MM.JJJJ – sortiert nach AuftragsNr.",
       difficulty: "hard",
       topics: ["DATE_ADD / INTERVAL", "DATE_FORMAT", "verschachtelte Funktionen"],
       expectedColumns: ["AuftragsNr", "Lieferdatum", "Zahlungsziel"],
@@ -135,7 +135,7 @@ export const lesson2: LessonDefinition = {
       order: 8,
       title: "Gehaltsanpassung für langjährige Angestellte",
       description:
-        "Alle Angestellten, die vor dem Jahr 2010 eingetreten sind, erhalten 3,5 % mehr Gehalt. Geben Sie Nachname, Vorname, das Eintrittsjahr (nur die Jahreszahl) als Spalte Eintrittsjahr, das Gehalt und das neue Gehalt als Spalte Neues_Gehalt aus. Runden Sie Neues_Gehalt auf ganze Euro und sortieren Sie absteigend nach Neues_Gehalt.",
+        "Wer vor 2010 eingetreten ist, bekommt 3,5 % mehr Gehalt. Ausgabe: Nachname, Vorname, Eintrittsjahr, Gehalt, Neues_Gehalt (ganze Euro) – sortiert nach Neues_Gehalt, höchstes zuerst.",
       difficulty: "hard",
       topics: ["YEAR", "ROUND", "Prozentrechnung", "ORDER BY"],
       expectedColumns: ["Nachname", "Vorname", "Eintrittsjahr", "Gehalt", "Neues_Gehalt"],

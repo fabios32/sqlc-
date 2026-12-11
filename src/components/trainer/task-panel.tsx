@@ -47,6 +47,8 @@ interface Props {
   renderSolution?: () => ReactNode;
   /** Beschriftung des Übernehmen-Knopfs. */
   insertLabel?: string;
+  /** Themen erst nach dem Lösen zeigen – sie verraten sonst den Lösungsweg. */
+  hideTopicsUntilSolved?: boolean;
 }
 
 function formatDuration(ms: number): string {
@@ -72,6 +74,7 @@ export function TaskPanel({
   onInsertSolution,
   renderSolution,
   insertLabel = "In den Editor übernehmen",
+  hideTopicsUntilSolved = false,
 }: Props) {
   const [loadingHint, setLoadingHint] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -148,13 +151,15 @@ export function TaskPanel({
             <dd className="text-foreground tabular-nums">{formatDuration(taskProgress.timeSpentMs)}</dd>
           </div>
         </dl>
-        <ul className="flex flex-wrap gap-1" aria-label="Themen">
-          {task.topics.map((t) => (
-            <li key={t} className="rounded border bg-muted/50 px-1.5 py-px font-mono text-[11px] text-muted-foreground">
-              {t}
-            </li>
-          ))}
-        </ul>
+        {(!hideTopicsUntilSolved || taskProgress.status === "solved" || taskProgress.solutionViewed) && (
+          <ul className="flex flex-wrap gap-1" aria-label="Themen">
+            {task.topics.map((t) => (
+              <li key={t} className="rounded border bg-muted/50 px-1.5 py-px font-mono text-[11px] text-muted-foreground">
+                {t}
+              </li>
+            ))}
+          </ul>
+        )}
       </header>
 
       {children}

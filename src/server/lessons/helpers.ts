@@ -9,6 +9,11 @@ export function sorted(...keys: [string, "asc" | "desc"][]): Partial<ResultValid
 }
 
 type TaskInput = Omit<TaskDefinition, "id" | "lessonId" | "starterSql" | "validation"> & {
+  /**
+   * Feste Kennung, wenn Aufgaben umsortiert oder ersetzt wurden. Der Fortschritt hängt an der ID –
+   * eine neue Aufgabe darf deshalb nie die ID einer gelöschten bekommen.
+   */
+  id?: string;
   starterSql?: string;
   validation?: Partial<ResultValidation>;
 };
@@ -16,7 +21,7 @@ type TaskInput = Omit<TaskDefinition, "id" | "lessonId" | "starterSql" | "valida
 export function defineTasks(lessonId: string, tasks: TaskInput[]): TaskDefinition[] {
   return tasks.map((t) => ({
     ...t,
-    id: `${lessonId}-task-${t.order}`,
+    id: t.id ?? `${lessonId}-task-${t.order}`,
     lessonId,
     starterSql: t.starterSql ?? STARTER_SQL,
     validation: {

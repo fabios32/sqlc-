@@ -271,6 +271,7 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
               task={task}
               taskProgress={taskProgress}
               hintTitles={sqlHintTitles}
+              hideTopicsUntilSolved
               fetchHint={api.hint}
               fetchSolution={api.solution}
               solutionNote="Andere Lösungswege sind ebenfalls richtig, solange das Ergebnis stimmt."

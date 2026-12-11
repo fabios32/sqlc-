@@ -9,16 +9,17 @@ In beiden Editoren werden Fehler schon beim Tippen **rot unterstrichen**, fragw�
 
 ### SQL-Lektionen
 
-Enthalten sind die Lektionen 1 bis 6 (Lektion 1–5 mit je 8 Aufgaben, Lektion 6 mit 9):
+Enthalten sind die Lektionen 1 bis 7 (Lektion 1–5 mit je 8 Aufgaben, Lektion 6 mit 9, Lektion 7 mit 4 langen Abschlussaufgaben). Die Aufgabentexte sind bewusst knapp wie in einer Klassenarbeit; die Themen-Schildchen erscheinen erst nach dem Lösen. In Lektion 4–6 sind je drei eigene Aufgaben mit festen IDs (`id: "lesson-4-task-9"` …) dazugekommen – eine neue Aufgabe bekommt nie die ID einer gelöschten, damit der gespeicherte Fortschritt passt.
 
 | Lektion | Thema | Inhalte |
 | --- | --- | --- |
 | 1 | SQL-Grundlagen | SELECT, WHERE, DISTINCT, Aliase, ORDER BY, IN, BETWEEN, LIKE, IS NULL, Rechnen |
 | 2 | Funktionen | Text-, Zahl- und Datumsfunktionen (CONCAT, ROUND, TRUNCATE, DATE_FORMAT, DATE_ADD …) |
 | 3 | Gruppierung | COUNT, SUM, AVG, MIN, MAX, GROUP BY, HAVING |
-| 4 | Joins | INNER JOIN über mehrere Tabellen, LEFT JOIN, Self Join |
+| 4 | Joins | INNER JOIN über mehrere Tabellen, gleiche Spaltennamen, Self Join |
 | 5 | Outer Joins | LEFT/RIGHT JOIN, Zeilen ohne Partner (IS NULL), ON vs. WHERE, COUNT(spalte), COALESCE, FULL OUTER JOIN mit UNION |
-| 6 | Unterabfragen | Unterabfrage als Wert, Werteliste (IN, NOT IN, ANY, ALL) und Tabelle in FROM, NULL in Wertelisten |
+| 6 | Unterabfragen | Unterabfrage als Wert, Werteliste (IN, NOT IN, ANY, ALL) und Tabelle in FROM, korreliert, in HAVING, NULL in Wertelisten |
+| 7 | Komplexe Abfragen | Lange Abfragen: Kundenranking mit Prozentanteil, Abteilungsreport, Preisvergleich, Lagerreichweite (CASE, Doppelzählung vermeiden) |
 
 Jede SQL- und C#-Lektion beginnt wie in Mathe mit einer **Erklärseite** (Einfach erklärt, Merke, Beispiel, Vorsicht). Die Texte stehen in `src/lib/theory/sql.ts` und `src/lib/theory/csharp.ts`; `tests/theory.test.ts` prüft, dass jede Lektion eine hat und jedes SQL-Beispiel auf der ByceDB läuft.
 

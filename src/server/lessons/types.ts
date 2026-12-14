@@ -1,4 +1,4 @@
-import type { Difficulty } from "@/lib/types";
+import type { DbKey, Difficulty } from "@/lib/types";
 
 export interface SortKey {
   /** Spaltenname aus `expectedColumns` (Groß-/Kleinschreibung egal). */
@@ -34,6 +34,8 @@ export interface TaskDefinition {
   expectedColumns: string[];
   solutionSql: string;
   validation: ResultValidation;
+  /** Datenbank, auf der Lösung und Einreichung laufen. */
+  database: DbKey;
   /**
    * Gestufte Hinweise:
    * 1. allgemeiner Hinweis
@@ -49,5 +51,7 @@ export interface LessonDefinition {
   order: number;
   title: string;
   subtitle: string;
+  /** Kurzbezeichnung in der Seitenleiste statt „Lektion n“. */
+  label?: string;
   tasks: TaskDefinition[];
 }

@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { parseDbKey } from "@/server/db";
 import { badRequest, serverError } from "@/server/http";
 import { getTablePage, NotFoundError } from "@/server/schema";
 
@@ -16,7 +17,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/tables/[tabl
       dir: dir === "desc" ? "desc" : "asc",
       filter: p.get("q") ?? undefined,
       filterColumn: p.get("column") ?? undefined,
-    });
+    }, parseDbKey(p.get("db")));
     return Response.json({ ok: true, page });
   } catch (e) {
     if (e instanceof NotFoundError) return badRequest(e.message, 404);

@@ -36,6 +36,8 @@ const iniFile = path.join(mysqlDir, "my.ini");
 
 const DB_NAME = "ByceDB";
 const DB_CHECK_NAME = "ByceDB_Pruef";
+const BUS_NAME = "Busunternehmen";
+const BUS_CHECK_NAME = "Busunternehmen_Pruef";
 const READER = "sqltrainer";
 
 function readEnv() {
@@ -235,6 +237,15 @@ async function loadDatabases(env) {
     await c.query(dump.replace(/\bByceDB\b/g, DB_CHECK_NAME));
     await c.query(`USE \`${DB_CHECK_NAME}\`;\n${pruef}`);
 
+    const bus = readFileSync(path.join(root, "db", "busunternehmen.sql"), "utf8");
+    const busPruef = readFileSync(path.join(root, "db", "busunternehmen_pruef.sql"), "utf8");
+    console.log(`• Lade ${BUS_NAME} und ${BUS_CHECK_NAME} …`);
+    await c.query(`DROP DATABASE IF EXISTS \`${BUS_NAME}\``);
+    await c.query(bus);
+    await c.query(`DROP DATABASE IF EXISTS \`${BUS_CHECK_NAME}\``);
+    await c.query(bus.replace(/\bBusunternehmen\b/g, BUS_CHECK_NAME));
+    await c.query(`USE \`${BUS_CHECK_NAME}\`;\n${busPruef}`);
+
     console.log(`• Lege Leser-Konto '${READER}' an (nur SELECT) …`);
     await c.query(`DROP USER IF EXISTS '${READER}'@'%', '${READER}'@'localhost'`);
     for (const host of ["%", "localhost"]) {
@@ -243,6 +254,8 @@ async function loadDatabases(env) {
       ]);
       await c.query(`GRANT SELECT ON \`${DB_NAME}\`.* TO '${READER}'@'${host}'`);
       await c.query(`GRANT SELECT ON \`${DB_CHECK_NAME}\`.* TO '${READER}'@'${host}'`);
+      await c.query(`GRANT SELECT ON \`${BUS_NAME}\`.* TO '${READER}'@'${host}'`);
+      await c.query(`GRANT SELECT ON \`${BUS_CHECK_NAME}\`.* TO '${READER}'@'${host}'`);
     }
     await c.query("FLUSH PRIVILEGES");
   } finally {
@@ -256,7 +269,7 @@ async function hasDatabases(env) {
   try {
     const [rows] = await r.query("SHOW DATABASES");
     const names = rows.map((x) => Object.values(x)[0].toLowerCase());
-    return names.includes(DB_NAME.toLowerCase()) && names.includes(DB_CHECK_NAME.toLowerCase());
+    return [DB_NAME, DB_CHECK_NAME, BUS_NAME, BUS_CHECK_NAME].every((n) => names.includes(n.toLowerCase()));
   } finally {
     await r.end();
   }

@@ -1,3 +1,4 @@
+import type { DbKey } from "@/lib/types";
 import type { ResultValidation, SortKey, TaskDefinition } from "./types";
 
 /** Der SQL-Editor startet leer – SELECT und FROM schreibt man selbst. */
@@ -8,7 +9,7 @@ export function sorted(...keys: [string, "asc" | "desc"][]): Partial<ResultValid
   return { orderMatters: true, orderBy };
 }
 
-type TaskInput = Omit<TaskDefinition, "id" | "lessonId" | "starterSql" | "validation"> & {
+type TaskInput = Omit<TaskDefinition, "id" | "lessonId" | "starterSql" | "validation" | "database"> & {
   /**
    * Feste Kennung, wenn Aufgaben umsortiert oder ersetzt wurden. Der Fortschritt hängt an der ID –
    * eine neue Aufgabe darf deshalb nie die ID einer gelöschten bekommen.
@@ -18,9 +19,10 @@ type TaskInput = Omit<TaskDefinition, "id" | "lessonId" | "starterSql" | "valida
   validation?: Partial<ResultValidation>;
 };
 
-export function defineTasks(lessonId: string, tasks: TaskInput[]): TaskDefinition[] {
+export function defineTasks(lessonId: string, tasks: TaskInput[], database: DbKey = "byce"): TaskDefinition[] {
   return tasks.map((t) => ({
     ...t,
+    database,
     id: t.id ?? `${lessonId}-task-${t.order}`,
     lessonId,
     starterSql: t.starterSql ?? STARTER_SQL,

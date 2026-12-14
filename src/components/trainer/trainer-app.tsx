@@ -30,6 +30,7 @@ import { LessonSidebar } from "./lesson-sidebar";
 import { ResultPanel, type RunState } from "./result-panel";
 import { SchemaExplorer } from "./schema-explorer";
 import { SqlEditor } from "./sql-editor";
+import { RowResizer, useStoredHeight } from "@/components/layout/row-resizer";
 import { SqlTaskDetails } from "./sql-task-details";
 import { sqlHintTitles, TaskPanel } from "./task-panel";
 
@@ -51,12 +52,15 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
   const [navOpen, setNavOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [editorHeight, setEditorHeight] = useStoredHeight("sql-trainer:sql-editor-height", 256);
   /** Wird beim Zurücksetzen erhöht, damit Monaco frische Modelle anlegt. */
   const [modelGeneration, setModelGeneration] = useState(0);
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
 
   const task = allTasks.find((t) => t.id === activeId) ?? allTasks[0];
   const lesson = lessons.find((l) => l.id === task.lessonId)!;
+  const db = lesson.database;
+  const lintSql = useCallback((text: string, signal?: AbortSignal) => api.lintSql(text, signal, db), [db]);
   const taskProgress = getTaskProgress(progress, task.id);
   const sql = drafts[task.id] ?? taskProgress.lastSql ?? task.starterSql;
   const busy = runState.kind === "loading";
@@ -76,13 +80,21 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
     setMounted(true);
   }, [loaded, progress.lastTaskId, allTasks, lessons]);
 
-  // Schema für Autovervollständigung und Vorschau
+  // Schema für Autovervollständigung und Vorschau (je nach Datenbank der Lektion)
   useEffect(() => {
+    let cancelled = false;
     api
-      .schema()
-      .then(setSchema)
-      .catch((e) => setSchemaError(e instanceof ApiError ? e.message : "Schema konnte nicht geladen werden."));
-  }, []);
+      .schema(db)
+      .then((t) => {
+        if (cancelled) return;
+        setSchema(t);
+        setSchemaError(null);
+      })
+      .catch((e) => !cancelled && setSchemaError(e instanceof ApiError ? e.message : "Schema konnte nicht geladen werden."));
+    return () => {
+      cancelled = true;
+    };
+  }, [db]);
 
   // Bearbeitungszeit messen, solange die Aufgabe offen und das Fenster sichtbar ist
   useEffect(() => {
@@ -160,12 +172,12 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
     setRunState({ kind: "loading", action: "run" });
     actions.recordRun(task.id, current);
     try {
-      const res = await api.runQuery(current);
+      const res = await api.runQuery(current, db);
       setRunState(res.ok ? { kind: "result", result: res.result } : { kind: "error", error: res.error });
     } catch (e) {
       setRunState({ kind: "error", error: e instanceof ApiError ? e.info : { code: "UNKNOWN", message: String(e) } });
     }
-  }, [busy, currentSql, task.id, actions]);
+  }, [busy, currentSql, task.id, actions, db]);
 
   const check = useCallback(async () => {
     if (busy) return;
@@ -189,7 +201,7 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
   );
   const errorCount = diagnostics.filter((d) => d.severity === "error").length;
   const warnCount = diagnostics.length - errorCount;
-  const lessonLabelShort = `Lektion ${lesson.order}`;
+  const lessonLabelShort = lesson.label ?? `Lektion ${lesson.order}`;
   /** Springt zum ersten Problem im Editor. */
   const showProblems = () => {
     const d = diagnostics.find((x) => x.severity === "error") ?? diagnostics[0];
@@ -242,7 +254,7 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
         {theoryLesson && (
           <main className="min-w-0 flex-1 overflow-y-auto">
             <CodeTheoryView
-              label={`Lektion ${theoryLesson.order}`}
+              label={theoryLesson.label ?? `Lektion ${theoryLesson.order}`}
               title={theoryLesson.title}
               subtitle={theoryLesson.subtitle}
               blocks={SQL_THEORY[theoryLesson.id] ?? []}
@@ -261,12 +273,12 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
           <div className="border-b p-4 xl:overflow-y-auto xl:border-r xl:border-b-0">
             {SQL_THEORY[lesson.id] && (
               <Button variant="ghost" size="sm" className="-mt-1 mb-2 -ml-2" onClick={() => selectTask(theoryIdOf(lesson.id))}>
-                <BookOpen aria-hidden /> Erklärung zu Lektion {lesson.order}
+                <BookOpen aria-hidden /> Erklärung zu {lessonLabelShort}
               </Button>
             )}
             <TaskPanel
               key={task.id}
-              lessonLabel={`Lektion ${lesson.order} · ${lesson.title}`}
+              lessonLabel={`${lessonLabelShort} · ${lesson.title}`}
               lessonTaskCount={lesson.tasks.length}
               task={task}
               taskProgress={taskProgress}
@@ -289,7 +301,7 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
           </div>
 
           <div className="flex min-h-0 flex-col">
-            <section id="editor" aria-label="SQL-Editor" className="flex shrink-0 flex-col border-b">
+            <section id="editor" aria-label="SQL-Editor" className="flex shrink-0 flex-col">
               <div className="flex flex-wrap items-center gap-1.5 border-b bg-chrome px-2 py-1">
                 <Button size="sm" onClick={run} disabled={busy} title="Ausführen (Strg+Enter)">
                   <Play aria-hidden /> Ausführen
@@ -313,7 +325,7 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
                   <kbd className="rounded border px-1">Enter</kbd> prüfen
                 </span>
               </div>
-              <div className="h-56 sm:h-64">
+              <div style={{ height: editorHeight }}>
                 {mounted && (
                   <SqlEditor
                     path={`${modelGeneration}/${task.id}.sql`}
@@ -327,12 +339,13 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
                       editorRef.current = ed;
                       ed.onDidChangeCursorPosition((e) => setCursor({ line: e.position.lineNumber, column: e.position.column }));
                     }}
-                    lint={api.lintSql}
+                    lint={lintSql}
                     onDiagnostics={setDiagnostics}
                   />
                 )}
               </div>
             </section>
+            <RowResizer height={editorHeight} onHeight={setEditorHeight} reset={256} label="Höhe des SQL-Editors ändern" />
 
             <section aria-label="Ausgabe" className="flex min-h-[22rem] flex-1 flex-col xl:min-h-0">
               <div role="tablist" aria-label="Ausgabebereich" className="flex h-8 shrink-0 items-stretch border-b bg-chrome px-1">
@@ -370,7 +383,7 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
                 {bottomTab === "result" ? (
                   <ResultPanel state={runState} />
                 ) : (
-                  <SchemaExplorer tables={schema} error={schemaError} />
+                  <SchemaExplorer key={db} tables={schema} error={schemaError} db={db} />
                 )}
               </div>
             </section>
@@ -383,7 +396,7 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
           <>
             <span className="flex items-center gap-1.5">
               <span className={cn("size-1.5 rounded-full", schemaError ? "bg-destructive" : "bg-emerald-500")} aria-hidden />
-              {schemaError ? "Datenbank nicht erreichbar" : "MySQL 8 · ByceDB"}
+              {schemaError ? "Datenbank nicht erreichbar" : `MySQL 8 · ${db === "bus" ? "Busunternehmen" : "ByceDB"}`}
             </span>
             <span className="hidden md:inline">nur SELECT · max. 2.000 Zeilen · 3 s</span>
           </>
@@ -395,7 +408,7 @@ export function TrainerApp({ lessons }: { lessons: PublicLesson[] }) {
               Zeile {cursor.line}, Spalte {cursor.column}
             </span>
             <span className="hidden sm:inline">
-              {theoryLesson ? `${`Lektion ${theoryLesson.order}`} · Erklärung` : `${lessonLabelShort} · Aufgabe ${task.order}/${lesson.tasks.length}`}
+              {theoryLesson ? `${theoryLesson.label ?? `Lektion ${theoryLesson.order}`} · Erklärung` : `${lessonLabelShort} · Aufgabe ${task.order}/${lesson.tasks.length}`}
             </span>
           </>
         }

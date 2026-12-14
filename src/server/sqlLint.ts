@@ -1,4 +1,5 @@
 import "server-only";
+import type { DbKey } from "@/lib/types";
 import type { CodeDiagnostic } from "@/lib/csharp-types";
 import { getPool } from "./db";
 import { toSqlErrorInfo } from "./errors";
@@ -191,7 +192,7 @@ function semanticWarnings(sql: string, masked: string): CodeDiagnostic[] {
   return out;
 }
 
-export async function lintSql(sql: string): Promise<CodeDiagnostic[]> {
+export async function lintSql(sql: string, db: DbKey = "byce"): Promise<CodeDiagnostic[]> {
   if (!sql.trim() || sql.length > 10_000) return [];
   const s = scan(sql);
   const masked = s.masked.padEnd(sql.length, " ");
@@ -204,7 +205,7 @@ export async function lintSql(sql: string): Promise<CodeDiagnostic[]> {
   }
 
   try {
-    await getPool("main").query({ sql: `EXPLAIN ${guard.sql}`, rowsAsArray: true });
+    await getPool("main", db).query({ sql: `EXPLAIN ${guard.sql}`, rowsAsArray: true });
   } catch (e) {
     const info = toSqlErrorInfo(e);
     if (info.code === "DB_UNAVAILABLE" || info.code === "DB_CONFIG") return [];

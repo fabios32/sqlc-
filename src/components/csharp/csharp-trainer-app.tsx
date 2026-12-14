@@ -35,6 +35,7 @@ import { CSharpOutput, type CSharpRunState, ProblemList } from "./csharp-output"
 import { FileTabs } from "./file-tabs";
 import { GivenCode } from "./given-code";
 import { RichText } from "./rich-text";
+import { RowResizer, useStoredHeight } from "@/components/layout/row-resizer";
 
 export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] }) {
   const allTasks = useMemo(() => lessons.flatMap((l) => l.tasks), [lessons]);
@@ -52,6 +53,7 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
   const [navOpen, setNavOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [editorHeight, setEditorHeight] = useStoredHeight("sql-trainer:csharp-editor-height", 416);
   const [modelGeneration, setModelGeneration] = useState(0);
   /** Offene Datei je Aufgabe (bei Aufgaben mit mehreren Dateien). */
   const [activeFiles, setActiveFiles] = useState<Record<string, string>>({});
@@ -442,7 +444,7 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
           </div>
 
           <div className="flex min-h-0 flex-col">
-            <section id="editor" aria-label="C#-Editor" className="flex shrink-0 flex-col border-b xl:min-h-0 xl:flex-[3]">
+            <section id="editor" aria-label="C#-Editor" className="flex shrink-0 flex-col">
               <div className="flex flex-wrap items-center gap-1.5 border-b bg-chrome px-2 py-1">
                 <Button size="sm" onClick={run} disabled={busy} title="Programm ausführen (Strg+Enter)">
                   <Play aria-hidden /> Ausführen
@@ -490,7 +492,7 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
                   onDelete={deleteFile}
                 />
               )}
-              <div className="h-[26rem] xl:h-auto xl:min-h-0 xl:flex-1">
+              <div style={{ height: editorHeight }}>
                 {mounted && (
                   <CSharpEditor
                     path={`${modelGeneration}/${task.id}/${activeFile}`}
@@ -513,8 +515,9 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
                 )}
               </div>
             </section>
+            <RowResizer height={editorHeight} onHeight={setEditorHeight} reset={416} label="Höhe des C#-Editors ändern" />
 
-            <section aria-label="Ausgabe" className="flex min-h-[20rem] flex-1 flex-col xl:min-h-0 xl:flex-[2]">
+            <section aria-label="Ausgabe" className="flex min-h-[20rem] flex-1 flex-col xl:min-h-0">
               <div role="tablist" aria-label="Ausgabebereich" className="flex h-8 shrink-0 items-stretch border-b bg-chrome px-1">
                 {(
                   [

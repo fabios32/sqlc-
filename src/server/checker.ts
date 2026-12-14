@@ -1,4 +1,4 @@
-import type { CheckResponse, FeedbackItem, QueryResponse } from "@/lib/types";
+import type { CheckResponse, DbKey, FeedbackItem, QueryResponse } from "@/lib/types";
 import { runSelect } from "./db";
 import { toSqlErrorInfo } from "./errors";
 import type { TaskDefinition } from "./lessons/types";
@@ -17,11 +17,11 @@ const GUARD_CODES = new Set<string>([
 ] satisfies GuardCode[]);
 
 /** Führt eine Abfrage der Lernenden auf den sichtbaren Beispieldaten aus. */
-export async function executeUserQuery(sql: string): Promise<QueryResponse> {
+export async function executeUserQuery(sql: string, db: DbKey = "byce"): Promise<QueryResponse> {
   const guard = guardSql(sql);
   if (!guard.ok) return { ok: false, error: { code: guard.code, message: guard.message } };
   try {
-    return { ok: true, result: await runSelect(guard.sql, "main") };
+    return { ok: true, result: await runSelect(guard.sql, "main", [], db) };
   } catch (e) {
     return { ok: false, error: toSqlErrorInfo(e) };
   }
@@ -34,7 +34,8 @@ export async function executeUserQuery(sql: string): Promise<QueryResponse> {
  *    die nur zufällig mit den Beispieldaten übereinstimmen (z. B. fest eingetragene Nummern).
  */
 export async function checkSubmission(task: TaskDefinition, sql: string): Promise<CheckResponse> {
-  const run = await executeUserQuery(sql);
+  const db = task.database;
+  const run = await executeUserQuery(sql, db);
   if (!run.ok) {
     const blocked = GUARD_CODES.has(run.error.code);
     return {
@@ -50,7 +51,7 @@ export async function checkSubmission(task: TaskDefinition, sql: string): Promis
   }
 
   const userMain = run.result;
-  const expectedMain = await runSelect(task.solutionSql, "main");
+  const expectedMain = await runSelect(task.solutionSql, "main", [], db);
   const main = compareResults(expectedMain, userMain, task.validation);
   if (!main.correct) return { status: "incorrect", feedback: main.feedback, result: userMain };
 
@@ -59,7 +60,7 @@ export async function checkSubmission(task: TaskDefinition, sql: string): Promis
   if (!guard.ok) throw new Error("unreachable");
   let userCheck;
   try {
-    userCheck = await runSelect(guard.sql, "check");
+    userCheck = await runSelect(guard.sql, "check", [], db);
   } catch (e) {
     const info = toSqlErrorInfo(e);
     return {
@@ -68,7 +69,7 @@ export async function checkSubmission(task: TaskDefinition, sql: string): Promis
       result: userMain,
     };
   }
-  const expectedCheck = await runSelect(task.solutionSql, "check");
+  const expectedCheck = await runSelect(task.solutionSql, "check", [], db);
   const hidden = compareResults(expectedCheck, userCheck, task.validation);
   if (!hidden.correct) {
     return { status: "incorrect", feedback: [hiddenDataItem(), ...hidden.feedback], result: userMain };

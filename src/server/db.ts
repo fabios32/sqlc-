@@ -1,6 +1,6 @@
 import "server-only";
 import mysql, { type FieldPacket, type Pool, type PoolOptions, Types } from "mysql2/promise";
-import type { CellValue, ColumnKind, QueryResult, ResultColumn } from "@/lib/types";
+import type { CellValue, ColumnKind, DbKey, QueryResult, ResultColumn } from "@/lib/types";
 
 /**
  * Zugriff auf MySQL. Zwei Pools mit demselben Leser-Konto (nur SELECT-Rechte):
@@ -9,6 +9,13 @@ import type { CellValue, ColumnKind, QueryResult, ResultColumn } from "@/lib/typ
  */
 
 export type DbTarget = "main" | "check";
+
+/** Erlaubte Datenbanken der Übungen (Schlüssel aus Anfragen werden nur gegen diese Liste geprüft). */
+export const DB_KEYS: readonly DbKey[] = ["byce", "bus"];
+
+export function parseDbKey(v: unknown): DbKey {
+  return typeof v === "string" && (DB_KEYS as readonly string[]).includes(v) ? (v as DbKey) : "byce";
+}
 
 /** Maximale Zeilenzahl, die eine Abfrage liefern kann (darüber wird abgeschnitten). */
 export const MAX_ROWS = 2000;
@@ -24,6 +31,8 @@ interface DbConfig {
   password: string;
   database: string;
   checkDatabase: string;
+  busDatabase: string;
+  busCheckDatabase: string;
 }
 
 export function getDbConfig(): DbConfig {
@@ -41,12 +50,14 @@ export function getDbConfig(): DbConfig {
     password: process.env.DB_PASSWORD!,
     database: process.env.DB_NAME!,
     checkDatabase: process.env.DB_CHECK_NAME!,
+    busDatabase: process.env.DB_BUS_NAME ?? "Busunternehmen",
+    busCheckDatabase: process.env.DB_BUS_CHECK_NAME ?? "Busunternehmen_Pruef",
   };
 }
 
 export class DatabaseConfigError extends Error {}
 
-type PoolCache = { main?: Pool; check?: Pool };
+type PoolCache = Record<string, Pool | undefined>;
 const globalForDb = globalThis as unknown as { __sqlTrainerPools?: PoolCache };
 const pools: PoolCache = (globalForDb.__sqlTrainerPools ??= {});
 
@@ -82,16 +93,22 @@ function createPool(database: string): Pool {
   return pool;
 }
 
-export function getPool(target: DbTarget): Pool {
+/** Name der MySQL-Datenbank zu Übungsdatenbank und Ziel (sichtbar bzw. verborgene Prüfdaten). */
+export function databaseName(target: DbTarget, db: DbKey = "byce"): string {
   const cfg = getDbConfig();
-  if (target === "main") return (pools.main ??= createPool(cfg.database));
-  return (pools.check ??= createPool(cfg.checkDatabase));
+  if (db === "bus") return target === "main" ? cfg.busDatabase : cfg.busCheckDatabase;
+  return target === "main" ? cfg.database : cfg.checkDatabase;
+}
+
+export function getPool(target: DbTarget, db: DbKey = "byce"): Pool {
+  const name = databaseName(target, db);
+  return (pools[name] ??= createPool(name));
 }
 
 export async function closePools(): Promise<void> {
-  await Promise.all([pools.main?.end(), pools.check?.end()]);
-  pools.main = undefined;
-  pools.check = undefined;
+  const all = Object.keys(pools);
+  await Promise.all(all.map((k) => pools[k]?.end()));
+  for (const k of all) delete pools[k];
 }
 
 const NUMERIC_TYPES = new Set<number>([
@@ -153,8 +170,8 @@ export function mapFields(fields: FieldPacket[]): ResultColumn[] {
 /**
  * Führt eine (bereits geprüfte) SELECT-Abfrage aus. Fehler werden als MySQL-Fehler geworfen.
  */
-export async function runSelect(sql: string, target: DbTarget = "main", params: unknown[] = []): Promise<QueryResult> {
-  const pool = getPool(target);
+export async function runSelect(sql: string, target: DbTarget = "main", params: unknown[] = [], db: DbKey = "byce"): Promise<QueryResult> {
+  const pool = getPool(target, db);
   const start = performance.now();
   const [rows, fields] = await pool.query({ sql, values: params, rowsAsArray: true, timeout: MAX_EXECUTION_MS + 2000 });
   const durationMs = Math.round((performance.now() - start) * 10) / 10;

@@ -591,4 +591,64 @@ ORDER BY Anzahl DESC, Beruf;
 - NULL aus LEFT JOINs mit \`COALESCE\` ersetzen, **bevor** man damit rechnet oder vergleicht.`,
     },
   ],
+  "probe-bus": [
+    {
+      kind: "idea",
+      title: "Die Datenbank Busunternehmen",
+      md: `Ein Busunternehmen speichert seine **Fahrer**, **Busse**, **Fahrtziele**, **Fahrten** und **Wartungen**. Die Fahrt ist der Mittelpunkt: Sie verweist auf den Bus, den Fahrer und das Ziel.
+
+\`\`\`text
+fahrer    (fahrerid, name, vorname, plz, wohnort, strasse, gehalt, telefon)
+bus       (kennzeichen, anschaffungspreis, erstzulassung, hersteller, anz_plaetze)
+fahrtziel (zielid, fahrtziel, fahrtzeit)
+fahrt     (fahrtid, abfahrtszeit, gebuchte_plaetze, kennzeichen → bus,
+           fahrerid → fahrer, zielid → fahrtziel)
+wartung   (kennzeichen → bus, gewartet_am, gewartet_von, maengel, kosten)
+\`\`\`
+
+Alle Daten siehst du unten im Reiter „Tabellen & Schema“. Wie in der echten Klausur gilt: **Die Prüfung läuft zusätzlich auf verborgenen Daten.** Werte wie IDs, das Minimum oder den Durchschnitt nicht ablesen und eintippen – die Abfrage muss sie selbst ermitteln.`,
+    },
+    {
+      kind: "rule",
+      title: "Checkliste für jede Aufgabe",
+      md: `1. **Welche Spalten** will die Aufgabe sehen? Die Namen stehen unter „Erwartete Ausgabespalten“ – fehlende Namen gibst du mit \`AS\` vor.
+2. **Welche Tabellen** brauche ich? Stehen die Spalten in verschiedenen Tabellen, verbindest du sie mit \`JOIN … ON\` über den Fremdschlüssel.
+3. **Welche Zeilen?** Bedingungen auf einzelne Zeilen in \`WHERE\`, auf Gruppen (\`COUNT\`, \`SUM\` …) in \`HAVING\`.
+4. Steht **„je“ oder „pro“** in der Aufgabe, brauchst du \`GROUP BY\`.
+5. **Kommt etwas doppelt** vor, wo es nur einmal stehen soll? Dann \`DISTINCT\`.
+
+Nützliche Funktionen: \`CONCAT(a, b)\`, \`LEFT(text, n)\`, \`UPPER(text)\`, \`ROUND(zahl, n)\`, \`DATE(zeitpunkt)\`, \`DATEDIFF(spaeter, frueher)\`.`,
+    },
+    {
+      kind: "pitfall",
+      title: "Typische Klausurfallen",
+      md: `- **NULL** prüfst du mit \`IS NULL\`, nie mit \`= NULL\`.
+- **\`NOT IN\` mit NULL**: Enthält die Liste der Unterabfrage ein NULL, liefert \`NOT IN\` keine einzige Zeile. Fahrt 733 hat keinen Fahrer – also \`WHERE fahrerid IS NOT NULL\` in die Unterabfrage.
+- **Datum und Uhrzeit**: \`abfahrtszeit = '2011-04-19'\` trifft nur 00:00 Uhr. Mit \`DATE(abfahrtszeit)\` vergleichst du den ganzen Tag.
+- **\`LIKE 'SU%'\`** heißt „beginnt mit SU“, \`'%SU%'\` heißt „enthält SU irgendwo“.
+- **Kleinster Wert**: \`ORDER BY … LIMIT 1\` zeigt bei Gleichstand nur eine Zeile – \`= (SELECT MIN(…))\` zeigt alle.`,
+    },
+  ],
+  "probe-bus-bonus": [
+    {
+      kind: "idea",
+      title: "Für alle, die schon fertig sind",
+      md: `Diese Aufgaben gehen über die Probeklausur hinaus. Sie laufen auf derselben Datenbank Busunternehmen und kombinieren mehrere Techniken in einer Abfrage – so, wie es in der Praxis oft vorkommt.`,
+    },
+    {
+      kind: "rule",
+      title: "Neue Werkzeuge",
+      md: `- \`DATE_ADD(zeitpunkt, INTERVAL n HOUR)\` rechnet mit Datum und Uhrzeit (auch \`MINUTE\`, \`DAY\`, \`MONTH\`).
+- **Mehrere LEFT JOINs**: Soll eine Zeile auch ohne Partner erscheinen, muss **jeder** Join in der Kette ein LEFT JOIN sein.
+- **\`COUNT(spalte)\`** zählt nur Werte, die nicht NULL sind – \`COUNT(*)\` zählt jede Zeile.
+- **Unterabfrage in FROM**: Erst in einer kleinen Abfrage zählen oder summieren, dann das Ergebnis wie eine Tabelle anhängen.
+- **Korrelierte Unterabfrage**: Die innere Abfrage bezieht sich auf die äußere Zeile (z. B. „derselbe Tag wie die äußere Fahrt“).
+- **Self-Join**: Eine Tabelle zweimal mit verschiedenen Aliasen, z. B. \`fahrer a JOIN fahrer b\`.`,
+    },
+    {
+      kind: "pitfall",
+      title: "Vorsicht, doppelt gezählt",
+      md: `Verbindest du eine Tabelle mit einer anderen, in der es **mehrere passende Zeilen** gibt, vervielfacht sich jede Zeile. \`COUNT(*)\` und \`AVG(...)\` liefern dann falsche Werte. Zähle die zweite Tabelle vorher in einer Unterabfrage, dann gibt es wieder genau eine Zeile je Datensatz.`,
+    },
+  ],
 };

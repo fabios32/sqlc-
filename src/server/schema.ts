@@ -1,19 +1,20 @@
-import type { SchemaTable, TablePage } from "@/lib/types";
-import { getDbConfig, getPool, mapFields } from "./db";
+import type { DbKey, SchemaTable, TablePage } from "@/lib/types";
+import { databaseName, getPool, mapFields } from "./db";
 import type { FieldPacket } from "mysql2/promise";
 
 /**
- * Schema- und Datenvorschau (nur die sichtbare Datenbank ByceDB).
+ * Schema- und Datenvorschau (nur die sichtbaren Datenbanken, z. B. ByceDB oder Busunternehmen).
  * Tabellen- und Spaltennamen werden ausschließlich aus information_schema übernommen
  * und gegen diese Liste geprüft – Nutzereingaben landen nie ungeprüft im SQL.
  */
 
-let cache: { at: number; tables: SchemaTable[] } | undefined;
+const cache = new Map<DbKey, { at: number; tables: SchemaTable[] }>();
 
-export async function getSchema(): Promise<SchemaTable[]> {
-  if (cache && Date.now() - cache.at < 60_000) return cache.tables;
-  const pool = getPool("main");
-  const db = getDbConfig().database;
+export async function getSchema(key: DbKey = "byce"): Promise<SchemaTable[]> {
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < 60_000) return hit.tables;
+  const pool = getPool("main", key);
+  const db = databaseName("main", key);
 
   const [cols] = await pool.query({
     sql: `SELECT c.TABLE_NAME, c.COLUMN_NAME, c.COLUMN_TYPE, c.IS_NULLABLE, c.COLUMN_KEY, c.COLUMN_DEFAULT
@@ -55,7 +56,7 @@ export async function getSchema(): Promise<SchemaTable[]> {
   }
 
   const result = [...tables.values()].sort((a, b) => a.name.localeCompare(b.name, "de"));
-  cache = { at: Date.now(), tables: result };
+  cache.set(key, { at: Date.now(), tables: result });
   return result;
 }
 
@@ -72,8 +73,8 @@ export interface TablePageQuery {
 
 export class NotFoundError extends Error {}
 
-export async function getTablePage(q: TablePageQuery): Promise<TablePage> {
-  const schema = await getSchema();
+export async function getTablePage(q: TablePageQuery, key: DbKey = "byce"): Promise<TablePage> {
+  const schema = await getSchema(key);
   const table = schema.find((t) => t.name.toLowerCase() === q.table.toLowerCase());
   if (!table) throw new NotFoundError(`Tabelle „${q.table}“ gibt es nicht.`);
 
@@ -103,7 +104,7 @@ export async function getTablePage(q: TablePageQuery): Promise<TablePage> {
   for (const pk of pkCols) if (pk !== sortCol) orderParts.push(ident(pk));
   const orderSql = orderParts.length ? `ORDER BY ${orderParts.join(", ")}` : "";
 
-  const pool = getPool("main");
+  const pool = getPool("main", key);
   const [countRows] = await pool.query({
     sql: `SELECT COUNT(*) FROM ${ident(table.name)} ${whereSql}`,
     values,

@@ -6,6 +6,9 @@
 
 export type Difficulty = "easy" | "medium" | "hard";
 
+/** Übungsdatenbank: ByceDB (Lektion 1–7) oder Busunternehmen (Probeklausur). */
+export type DbKey = "byce" | "bus";
+
 export const difficultyLabel: Record<Difficulty, string> = {
   easy: "leicht",
   medium: "mittel",
@@ -35,6 +38,10 @@ export interface PublicLesson {
   order: number;
   title: string;
   subtitle: string;
+  /** Datenbank, auf der die Aufgaben der Lektion laufen. */
+  database: DbKey;
+  /** Kurzbezeichnung in der Seitenleiste statt „Lektion n“ (z. B. „Probe“). */
+  label?: string;
   tasks: PublicTask[];
 }
 

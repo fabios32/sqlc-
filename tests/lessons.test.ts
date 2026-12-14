@@ -14,10 +14,11 @@ async function check(taskId: string, sql: string) {
 }
 
 describe("Aufbau der Lektionen", () => {
-  test("Lektion 1 bis 5 mit je 8 Aufgaben, Lektion 6 mit 9, Lektion 7 mit 4", () => {
-    expect(lessons.map((l) => l.order)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  test("Lektionen 1–7, Probeklausur (21 Aufgaben) und Bonus (6 Aufgaben)", () => {
+    expect(lessons.map((l) => l.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    const counts: Record<number, number> = { 6: 9, 7: 4, 8: 21, 9: 6 };
     for (const l of lessons) {
-      const n = l.order === 6 ? 9 : l.order === 7 ? 4 : 8;
+      const n = counts[l.order] ?? 8;
       expect(l.tasks).toHaveLength(n);
       expect(l.tasks.map((t) => t.order)).toEqual(Array.from({ length: n }, (_, i) => i + 1));
     }
@@ -54,8 +55,9 @@ describe("Aufbau der Lektionen", () => {
 describe("Musterlösungen", () => {
   test.each(allTasks().map((t) => [t.id, t] as const))("%s", async (_id, t) => {
     for (const target of ["main", "check"] as const) {
-      const r = await runSelect(t.solutionSql, target);
+      const r = await runSelect(t.solutionSql, target, [], t.database);
       expect(r.columns.map((c) => c.name), `${t.id} ${target}`).toEqual(t.expectedColumns);
+      expect(r.rowCount, `${t.id} ${target} liefert keine Zeilen`).toBeGreaterThan(0);
       expect(r.truncated).toBe(false);
     }
     const r = await check(t.id, t.solutionSql);
@@ -114,6 +116,27 @@ const wrong: [string, string, string, FeedbackCode][] = [
   ["lesson-7-task-1", "Gesamtumsatz inklusive Angebote", "SELECT k.Kun_Nr, k.Nachname, COUNT(DISTINCT au.AuftragsNr) AS Anzahl_Auftraege, SUM(ap.Menge * ar.Verkaufspreis) AS Umsatz, ROUND(SUM(ap.Menge * ar.Verkaufspreis) * 100 / (SELECT SUM(ap2.Menge * ar2.Verkaufspreis) FROM Auftragspositionen ap2 JOIN Artikel ar2 ON ap2.Art_Nr = ar2.Art_Nr), 1) AS Anteil_Prozent FROM Kunden k JOIN Auftraege au ON k.Kun_Nr = au.Kun_Nr JOIN Auftragspositionen ap ON au.AuftragsNr = ap.AuftragsNr JOIN Artikel ar ON ap.Art_Nr = ar.Art_Nr WHERE au.Auftrags_Typ = 'Auftrag' GROUP BY k.Kun_Nr, k.Nachname ORDER BY Umsatz DESC, k.Kun_Nr", "VALUES"],
   ["lesson-7-task-2", "INNER JOIN zur Leitung", "SELECT ab.Name AS Abteilung, COALESCE(le.Nachname, 'unbesetzt') AS Leitung, COALESCE(s.Mitarbeiter, 0) AS Mitarbeiter, COALESCE(s.Gehaltssumme, 0) AS Gehaltssumme, g.Geh_Klasse FROM Abteilungen ab JOIN Angestellte le ON ab.Leiter = le.Ang_Nr LEFT JOIN (SELECT Abt_Nr, COUNT(*) AS Mitarbeiter, SUM(Gehalt) AS Gehaltssumme, ROUND(AVG(Gehalt), 2) AS Schnitt FROM Angestellte GROUP BY Abt_Nr) s ON s.Abt_Nr = ab.Abt_Nr LEFT JOIN Geh_Klassen g ON s.Schnitt BETWEEN g.Min_Gehalt AND g.Max_Gehalt ORDER BY Gehaltssumme DESC, Abteilung", "HIDDEN_DATA"],
   ["lesson-7-task-3", "auch Teile mit nur einem Lieferanten", "SELECT t.Bezeichnung AS Teil, l.Name AS Guenstigster_Lieferant, p.Bester_Preis, p.Teuerster_Preis, ROUND((p.Teuerster_Preis - p.Bester_Preis) * 100 / p.Teuerster_Preis, 1) AS Ersparnis_Prozent FROM (SELECT TNr, MIN(Einkaufspreis) AS Bester_Preis, MAX(Einkaufspreis) AS Teuerster_Preis FROM Lieferprogramme GROUP BY TNr) p JOIN Teile t ON t.TNr = p.TNr JOIN Lieferprogramme lp ON lp.TNr = p.TNr AND lp.Einkaufspreis = p.Bester_Preis JOIN Lieferanten l ON l.Lief_Nr = lp.Lief_Nr ORDER BY Ersparnis_Prozent DESC, Teil", "TOO_MANY_ROWS"],
+  // Probeklausur Busunternehmen
+  ["probe-bus-task-1", ">= statt >", "SELECT kennzeichen FROM bus WHERE anz_plaetze >= 60", "HIDDEN_DATA"],
+  ["probe-bus-task-2", "= NULL", "SELECT * FROM fahrer WHERE telefon = NULL", "TOO_FEW_ROWS"],
+  ["probe-bus-task-4", "ohne DISTINCT", "SELECT maengel FROM wartung", "DUPLICATES"],
+  ["probe-bus-task-7", "Datum ohne DATE()", "SELECT DISTINCT fa.name, fa.vorname FROM fahrer fa JOIN fahrt f ON fa.fahrerid = f.fahrerid WHERE f.abfahrtszeit = '2011-04-19'", "TOO_FEW_ROWS"],
+  ["probe-bus-task-7", "BETWEEN bis Mitternacht des Folgetags", "SELECT DISTINCT fa.name, fa.vorname FROM fahrer fa JOIN fahrt f ON fa.fahrerid = f.fahrerid WHERE f.abfahrtszeit BETWEEN '2011-04-19' AND '2011-04-20'", "HIDDEN_DATA"],
+  ["probe-bus-task-7", "ohne DISTINCT", "SELECT fa.name, fa.vorname FROM fahrer fa JOIN fahrt f ON fa.fahrerid = f.fahrerid WHERE DATE(f.abfahrtszeit) = '2011-04-19'", "HIDDEN_DATA"],
+  ["probe-bus-task-8", "Datumsreihenfolge vertauscht", "SELECT w.kennzeichen, w.gewartet_am, DATEDIFF(b.erstzulassung, w.gewartet_am) AS alter_tage FROM wartung w JOIN bus b ON w.kennzeichen = b.kennzeichen", "VALUES"],
+  ["probe-bus-task-11", "LIKE '%SU%'", "SELECT * FROM bus WHERE kennzeichen LIKE '%SU%' ORDER BY anz_plaetze", "HIDDEN_DATA"],
+  ["probe-bus-task-12", "NOT IN mit NULL", "SELECT * FROM fahrer WHERE fahrerid NOT IN (SELECT fahrerid FROM fahrt)", "TOO_FEW_ROWS"],
+  ["probe-bus-task-12", "fest eingetragene Nummer", "SELECT * FROM fahrer WHERE fahrerid = 1", "HIDDEN_DATA"],
+  ["probe-bus-task-13", "UNION ALL", "SELECT fa.name, f.fahrtid FROM fahrer fa LEFT JOIN fahrt f ON fa.fahrerid = f.fahrerid UNION ALL SELECT fa.name, f.fahrtid FROM fahrer fa RIGHT JOIN fahrt f ON fa.fahrerid = f.fahrerid", "DUPLICATES"],
+  ["probe-bus-task-14", "LIMIT 1", "SELECT kennzeichen FROM bus ORDER BY anz_plaetze LIMIT 1", "HIDDEN_DATA"],
+  ["probe-bus-task-17", "Durchschnitt abgelesen", "SELECT * FROM fahrer WHERE gehalt > 2010.91", "HIDDEN_DATA"],
+  ["probe-bus-task-18", "JOIN ohne DISTINCT", "SELECT fa.name, fa.vorname FROM fahrer fa JOIN fahrt f ON fa.fahrerid = f.fahrerid JOIN bus b ON f.kennzeichen = b.kennzeichen WHERE b.hersteller = 'Neoplan'", "HIDDEN_DATA"],
+  ["probe-bus-task-19", "WHERE statt HAVING vergessen", "SELECT fa.fahrerid, fa.name, COUNT(*) AS anzahl_fahrten FROM fahrer fa JOIN fahrt f ON fa.fahrerid = f.fahrerid GROUP BY fa.fahrerid, fa.name", "TOO_MANY_ROWS"],
+  // Bonusaufgaben
+  ["probe-bus-bonus-task-2", "INNER JOIN", "SELECT fa.name, fa.vorname, SUM(z.fahrtzeit) AS stunden FROM fahrer fa JOIN fahrt f ON fa.fahrerid = f.fahrerid JOIN fahrtziel z ON f.zielid = z.zielid GROUP BY fa.fahrerid, fa.name, fa.vorname ORDER BY stunden DESC, fa.name", "TOO_FEW_ROWS"],
+  ["probe-bus-bonus-task-3", "COUNT(*) statt COUNT(spalte)", "SELECT b.kennzeichen, COUNT(*) AS anzahl_wartungen, MAX(w.gewartet_am) AS letzte_wartung, COALESCE(SUM(w.kosten), 0) AS kosten_gesamt FROM bus b LEFT JOIN wartung w ON b.kennzeichen = w.kennzeichen GROUP BY b.kennzeichen ORDER BY kosten_gesamt DESC, b.kennzeichen", "VALUES"],
+  ["probe-bus-bonus-task-4", "direkt verbunden (doppelt gezählt)", "SELECT fa.wohnort, COUNT(*) AS anzahl_fahrer, ROUND(AVG(fa.gehalt), 2) AS durchschnittsgehalt, COUNT(f.fahrtid) AS anzahl_fahrten FROM fahrer fa LEFT JOIN fahrt f ON fa.fahrerid = f.fahrerid GROUP BY fa.wohnort ORDER BY fa.wohnort", "VALUES"],
+  ["probe-bus-bonus-task-6", "<> statt <", "SELECT a.wohnort, CONCAT(a.vorname, ' ', a.name) AS fahrer_1, CONCAT(b.vorname, ' ', b.name) AS fahrer_2 FROM fahrer a JOIN fahrer b ON a.wohnort = b.wohnort AND a.fahrerid <> b.fahrerid ORDER BY a.wohnort, fahrer_1, fahrer_2", "TOO_MANY_ROWS"],
   ["lesson-7-task-4", "doppelt gezählt (beide Tabellen direkt verbunden)", "SELECT ar.Art_Nr, ar.Bezeichnung, COALESCE(SUM(ap.Menge), 0) AS Bestellt, COALESCE(SUM(lb.Bestand), 0) AS Auf_Lager, CASE WHEN COALESCE(SUM(lb.Bestand), 0) >= COALESCE(SUM(ap.Menge), 0) THEN 'ausreichend' ELSE 'nachbestellen' END AS Status FROM Artikel ar LEFT JOIN Auftragspositionen ap ON ap.Art_Nr = ar.Art_Nr LEFT JOIN Auftraege au ON au.AuftragsNr = ap.AuftragsNr AND au.Auftrags_Typ = 'Auftrag' LEFT JOIN Lagerbestand lb ON lb.Art_Nr = ar.Art_Nr GROUP BY ar.Art_Nr, ar.Bezeichnung ORDER BY ar.Art_Nr", "VALUES"],
 ];
 
@@ -134,6 +157,11 @@ describe("gleichwertige andere Lösungswege werden akzeptiert", () => {
     ["lesson-5-task-10", "SELECT Kun_Nr, Nachname, Vorname FROM Kunden WHERE Kun_Nr NOT IN (SELECT Kun_Nr FROM Auftraege WHERE Auftrags_Typ = 'Auftrag') ORDER BY Kun_Nr"],
     ["lesson-6-task-12", "SELECT DISTINCT an.Ang_Nr, an.Nachname FROM Angestellte an JOIN Auftraege au ON an.Ang_Nr = au.Ang_Nr JOIN Kunden k ON au.Kun_Nr = k.Kun_Nr WHERE k.Ort = 'Köln' ORDER BY an.Ang_Nr"],
     ["lesson-6-task-1", "SELECT an.Nachname, an.Vorname, an.Beruf FROM Angestellte an JOIN Abteilungen ab ON an.Ang_Nr = ab.Leiter WHERE ab.Ort = 'Lindlar' ORDER BY an.Nachname"],
+    ["probe-bus-task-12", "SELECT fa.* FROM fahrer fa LEFT JOIN fahrt f ON fa.fahrerid = f.fahrerid WHERE f.fahrtid IS NULL"],
+    ["probe-bus-task-12", "SELECT * FROM fahrer fa WHERE NOT EXISTS (SELECT 1 FROM fahrt f WHERE f.fahrerid = fa.fahrerid)"],
+    ["probe-bus-task-5", "SELECT name, vorname, CONCAT(UPPER(SUBSTRING(name, 1, 3)), UPPER(SUBSTRING(vorname, 1, 1))) AS kuerzel FROM fahrer"],
+    ["probe-bus-task-7", "SELECT DISTINCT fa.name, fa.vorname FROM fahrer fa JOIN fahrt f ON fa.fahrerid = f.fahrerid WHERE f.abfahrtszeit >= '2011-04-19' AND f.abfahrtszeit < '2011-04-20'"],
+    ["probe-bus-task-11", "SELECT * FROM bus WHERE kennzeichen LIKE 'SU%' ORDER BY anz_plaetze ASC"],
     ["lesson-5-task-8", "SELECT COALESCE(l.Ort, ab.Ort) AS Ort, l.Bezeichnung AS Lager, ab.Name AS Abteilung FROM Lager l LEFT JOIN Abteilungen ab ON l.Ort = ab.Ort UNION SELECT ab.Ort, l.Bezeichnung, ab.Name FROM Abteilungen ab LEFT JOIN Lager l ON l.Ort = ab.Ort ORDER BY Ort, Lager, Abteilung"],
   ])("%s", async (taskId, sql) => {
     expect((await check(taskId, sql)).status).toBe("correct");

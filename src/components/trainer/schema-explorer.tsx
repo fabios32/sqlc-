@@ -5,13 +5,15 @@ import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, KeyRound, Link2, 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, ApiError } from "@/lib/api";
-import type { SchemaTable, TablePage } from "@/lib/types";
+import type { DbKey, SchemaTable, TablePage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ResultTable, type SortState } from "./result-table";
 
 interface Props {
   tables: SchemaTable[];
   error?: string | null;
+  /** Datenbank der aktuellen Lektion (für die Datenvorschau). */
+  db?: DbKey;
 }
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -24,7 +26,7 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 /** Schema- und Datenvorschau ähnlich DB-Fiddle: Tabellen, Spalten, Schlüssel und blätterbare Daten. */
-export function SchemaExplorer({ tables, error }: Props) {
+export function SchemaExplorer({ tables, error, db = "byce" }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [view, setView] = useState<"structure" | "data">("structure");
   const table = tables.find((t) => t.name === selected) ?? tables[0];
@@ -81,7 +83,7 @@ export function SchemaExplorer({ tables, error }: Props) {
         {view === "structure" ? (
           <StructureView table={table} onJump={(t) => setSelected(t)} />
         ) : (
-          <DataView key={table.name} table={table} />
+          <DataView key={table.name} table={table} db={db} />
         )}
       </section>
     </div>
@@ -134,7 +136,7 @@ function StructureView({ table, onJump }: { table: SchemaTable; onJump: (t: stri
   );
 }
 
-function DataView({ table }: { table: SchemaTable }) {
+function DataView({ table, db }: { table: SchemaTable; db: DbKey }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [sort, setSort] = useState<SortState | null>(null);
@@ -146,8 +148,8 @@ function DataView({ table }: { table: SchemaTable }) {
   const [error, setError] = useState<string | null>(null);
 
   const params = useMemo(
-    () => ({ page, pageSize, sort: sort?.column, dir: sort?.dir, q, column }),
-    [page, pageSize, sort, q, column],
+    () => ({ page, pageSize, sort: sort?.column, dir: sort?.dir, q, column, db }),
+    [page, pageSize, sort, q, column, db],
   );
 
   useEffect(() => {

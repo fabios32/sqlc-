@@ -10,7 +10,7 @@ In beiden Editoren werden Fehler schon beim Tippen **rot unterstrichen**, fragw�
 
 ### SQL-Lektionen
 
-Enthalten sind die Lektionen 1 bis 7 (Lektion 1–5 mit je 8 Aufgaben, Lektion 6 mit 9, Lektion 7 mit 4 langen Abschlussaufgaben). Die Aufgabentexte sind bewusst knapp wie in einer Klassenarbeit; die Themen-Schildchen erscheinen erst nach dem Lösen. In Lektion 4–6 sind je drei eigene Aufgaben mit festen IDs (`id: "lesson-4-task-9"` …) dazugekommen – eine neue Aufgabe bekommt nie die ID einer gelöschten, damit der gespeicherte Fortschritt passt.
+Enthalten sind die Lektionen 1 bis 7 (Lektion 1–5 mit je 8 Aufgaben, Lektion 6 mit 9, Lektion 7 mit 4 langen Abschlussaufgaben) sowie die **Probeklausur Busunternehmen** (21 Aufgaben, 70 Punkte) mit 6 **Bonusaufgaben** für die Schnellen. Die Probeklausur läuft auf einer eigenen Datenbank (`db/busunternehmen.sql`, verborgene Prüfdaten in `db/busunternehmen_pruef.sql`); welche Datenbank eine Lektion nutzt, legt der dritte Parameter von `defineTasks` fest. Die Aufgabentexte sind bewusst knapp wie in einer Klassenarbeit; die Themen-Schildchen erscheinen erst nach dem Lösen. In Lektion 4–6 sind je drei eigene Aufgaben mit festen IDs (`id: "lesson-4-task-9"` …) dazugekommen – eine neue Aufgabe bekommt nie die ID einer gelöschten, damit der gespeicherte Fortschritt passt.
 
 | Lektion | Thema | Inhalte |
 | --- | --- | --- |
@@ -126,6 +126,7 @@ Startet die Instanz nicht mehr, wird sie automatisch neu aufgebaut. Das passiert
 Geladen werden zwei Datenbanken:
 - **ByceDB** – `db/byce_komplett.sql`, unverändert. Diese Daten sehen und durchsuchen die Lernenden.
 - **ByceDB_Pruef** – derselbe Dump plus `db/pruefdaten.sql` mit zusätzlichen Zeilen. Diese Datenbank ist verborgen und dient nur der Prüfung (siehe unten).
+- **Busunternehmen** und **Busunternehmen_Pruef** – die Datenbank der Probeklausur, nach demselben Muster (sichtbar und verborgen).
 
 ## Tests und Qualität
 
@@ -345,7 +346,7 @@ Online besteht die App aus drei Teilen, weil Vercel weder MySQL noch .NET bereit
    REMOTE_DB_USER=xxxx.root
    REMOTE_DB_PASSWORD=…
    ```
-3. `npm run db:remote` ausführen. Das Skript lädt ByceDB und ByceDB_Pruef, legt das Leser-Konto (nur SELECT) an und schreibt die Werte für Vercel nach `.env.vercel`.
+3. `npm run db:remote` ausführen. Das Skript lädt ByceDB, ByceDB_Pruef, Busunternehmen und Busunternehmen_Pruef, legt das Leser-Konto (nur SELECT) an und schreibt die Werte für Vercel nach `.env.vercel`. Mit `npm run db:remote -- --nur-bus` werden nur die Busunternehmen-Datenbanken geladen; Leser-Konto und Vercel-Werte bleiben gleich.
 
 `.env.remote` und `.env.vercel` werden nicht eingecheckt.
 

@@ -9,8 +9,12 @@
  *        REMOTE_DB_PASSWORD=…
  *   2. npm run db:remote
  *
- * Das Skript lädt ByceDB und ByceDB_Pruef, legt ein Leser-Konto mit reinem SELECT-Recht an und schreibt
- * die Werte für Vercel in .env.vercel (ebenfalls nicht eingecheckt).
+ * Das Skript lädt ByceDB, ByceDB_Pruef, Busunternehmen und Busunternehmen_Pruef, legt ein Leser-Konto mit
+ * reinem SELECT-Recht an und schreibt die Werte für Vercel in .env.vercel (ebenfalls nicht eingecheckt).
+ *
+ *   npm run db:remote -- --nur-bus
+ *     lädt nur die Busunternehmen-Datenbanken neu und gibt dem bestehenden Leser-Konto Leserechte darauf.
+ *     Passwort und Vercel-Werte bleiben unverändert.
  */
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -22,6 +26,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const envFile = path.join(root, ".env.remote");
 const DB_NAME = "ByceDB";
 const DB_CHECK_NAME = "ByceDB_Pruef";
+const BUS_NAME = "Busunternehmen";
+const BUS_CHECK_NAME = "Busunternehmen_Pruef";
+const onlyBus = process.argv.includes("--nur-bus");
 
 function readEnv(file) {
   const env = {};
@@ -55,6 +62,31 @@ const c = await mysql.createConnection({
   charset: "utf8mb4",
 });
 
+async function loadBus() {
+  const bus = readFileSync(path.join(root, "db", "busunternehmen.sql"), "utf8");
+  const busPruef = readFileSync(path.join(root, "db", "busunternehmen_pruef.sql"), "utf8");
+  console.log(`• Lade ${BUS_NAME} und ${BUS_CHECK_NAME} …`);
+  await c.query(`DROP DATABASE IF EXISTS \`${BUS_NAME}\``);
+  await c.query(bus);
+  await c.query(`DROP DATABASE IF EXISTS \`${BUS_CHECK_NAME}\``);
+  await c.query(bus.replace(/\bBusunternehmen\b/g, BUS_CHECK_NAME));
+  await c.query(`USE \`${BUS_CHECK_NAME}\`;\n${busPruef}`);
+  await c.query(`GRANT SELECT ON \`${BUS_NAME}\`.* TO '${reader}'@'%'`);
+  await c.query(`GRANT SELECT ON \`${BUS_CHECK_NAME}\`.* TO '${reader}'@'%'`);
+  const [[n]] = await c.query(`SELECT (SELECT COUNT(*) FROM \`${BUS_NAME}\`.fahrt) AS sichtbar, (SELECT COUNT(*) FROM \`${BUS_CHECK_NAME}\`.fahrt) AS pruef`);
+  console.log(`• Kontrolle: ${n.sichtbar} Fahrten in ${BUS_NAME}, ${n.pruef} in ${BUS_CHECK_NAME}`);
+}
+
+if (onlyBus) {
+  try {
+    await loadBus();
+  } finally {
+    await c.end();
+  }
+  console.log("✔ Busunternehmen geladen. Leser-Konto und Vercel-Werte sind unverändert.");
+  process.exit(0);
+}
+
 try {
   const dump = readFileSync(path.join(root, "db", "byce_komplett.sql"), "utf8");
   const pruef = readFileSync(path.join(root, "db", "pruefdaten.sql"), "utf8");
@@ -77,6 +109,7 @@ try {
     `SELECT (SELECT COUNT(*) FROM \`${DB_NAME}\`.Kunden) AS kunden, (SELECT COUNT(*) FROM \`${DB_CHECK_NAME}\`.Kunden) AS kundenPruef`,
   );
   console.log(`• Kontrolle: ${counts.kunden} Kunden in ${DB_NAME}, ${counts.kundenPruef} in ${DB_CHECK_NAME}`);
+  await loadBus();
 } finally {
   await c.end();
 }

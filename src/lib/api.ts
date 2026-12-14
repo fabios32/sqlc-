@@ -1,5 +1,5 @@
 import type { CodeDiagnostic, CSharpCheckResponse, CSharpRunResponse } from "./csharp-types";
-import type { CheckResponse, QueryResponse, SchemaTable, SqlErrorInfo, TablePage } from "./types";
+import type { CheckResponse, DbKey, QueryResponse, SchemaTable, SqlErrorInfo, TablePage } from "./types";
 
 /** Schlanke Client-Funktionen für die API-Routen. */
 
@@ -24,18 +24,18 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  runQuery(sql: string): Promise<QueryResponse> {
-    return request<QueryResponse>("/api/query", { method: "POST", body: JSON.stringify({ sql }) });
+  runQuery(sql: string, db: DbKey = "byce"): Promise<QueryResponse> {
+    return request<QueryResponse>("/api/query", { method: "POST", body: JSON.stringify({ sql, db }) });
   },
   checkTask(taskId: string, sql: string): Promise<CheckResponse> {
     return request<CheckResponse>("/api/check", { method: "POST", body: JSON.stringify({ taskId, sql }) });
   },
-  async schema(): Promise<SchemaTable[]> {
-    return (await request<{ tables: SchemaTable[] }>("/api/schema")).tables;
+  async schema(db: DbKey = "byce"): Promise<SchemaTable[]> {
+    return (await request<{ tables: SchemaTable[] }>(`/api/schema?db=${db}`)).tables;
   },
   async tablePage(
     table: string,
-    params: { page: number; pageSize: number; sort?: string; dir?: "asc" | "desc"; q?: string; column?: string },
+    params: { page: number; pageSize: number; sort?: string; dir?: "asc" | "desc"; q?: string; column?: string; db?: DbKey },
   ): Promise<TablePage> {
     const sp = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") sp.set(k, String(v));
@@ -53,9 +53,9 @@ export const api = {
     ).solutionSql;
   },
   /** Live-Diagnosen für die Unterstreichungen im SQL-Editor. */
-  async lintSql(sql: string, signal?: AbortSignal): Promise<CodeDiagnostic[]> {
+  async lintSql(sql: string, signal?: AbortSignal, db: DbKey = "byce"): Promise<CodeDiagnostic[]> {
     return (
-      await request<{ diagnostics: CodeDiagnostic[] }>("/api/sql/lint", { method: "POST", body: JSON.stringify({ sql }), signal })
+      await request<{ diagnostics: CodeDiagnostic[] }>("/api/sql/lint", { method: "POST", body: JSON.stringify({ sql, db }), signal })
     ).diagnostics;
   },
 };

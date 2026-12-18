@@ -517,4 +517,56 @@ Ausgabe: \`Bello sagt: Wuff!\``,
 - \`Main\` in zwei Dateien – es darf nur ein Hauptprogramm geben.`,
     },
   ],
+  probe: [
+    {
+      kind: "idea",
+      title: "So läuft die Probearbeit",
+      md: `Die Probearbeit fragt alles aus OOP 1–6 an einem durchgehenden Beispiel ab: einem **Fahrradverleih**. Die Aufgaben bauen aufeinander auf – wie in einer echten Klassenarbeit.
+
+- **Klasse nach Vorgabe** umsetzen (UML: \`-\` heißt private, \`+\` heißt public)
+- **Methoden** mit Rückgabewert und Regeln (Rabatt, Grenzen, Ausnahmen)
+- eine **eigene Klasse** mit zwei Konstruktoren
+- eine **Liste von Objekten** durchlaufen (zählen, Minimum suchen)
+- **Fehler finden** und begründen
+- ein **Hauptprogramm** schreiben, das genau eine vorgegebene Ausgabe erzeugt
+
+Versuchen Sie es erst ohne Hinweise – auch in der Arbeit gibt es keine.`,
+    },
+    {
+      kind: "rule",
+      title: "Checkliste für jede Klasse",
+      md: `1. **Attribute**: \`private\`, camelCase, Datentyp aus der Vorgabe.
+2. **Konstruktoren**: heißen wie die Klasse, kein Rückgabetyp. Gleiche Namen von Parameter und Attribut mit \`this.\` unterscheiden.
+3. **Eigenschaften**: PascalCase. Nur lesbar → nur \`get\`. Prüfung im \`set\`, der neue Wert steht in \`value\`.
+4. **Ungültige Werte**: entweder ignorieren (\`return;\`), korrigieren (z. B. auf 0 setzen) oder melden (\`throw new ArgumentException("…");\`) – was genau, steht in der Aufgabe.
+5. **Methoden** mit Rückgabetyp brauchen auf **jedem** Weg ein \`return\`.
+6. Im Konstruktor Werte über die **Eigenschaft** setzen (\`Modell = modell;\`), wenn die Prüfung auch dort gelten soll.`,
+    },
+    {
+      kind: "example",
+      title: "Minimum in einer Liste suchen",
+      md: `\`\`\`csharp
+Fahrrad guenstigstes = fahrraeder[0];
+foreach (Fahrrad rad in fahrraeder)
+{
+    if (rad.Tagespreis < guenstigstes.Tagespreis)
+    {
+        guenstigstes = rad;
+    }
+}
+\`\`\`
+
+Mit \`<\` bleibt bei Gleichstand das **erste** Element. Vorher prüfen, ob die Liste leer ist – sonst gibt es bei \`fahrraeder[0]\` einen Fehler.`,
+    },
+    {
+      kind: "pitfall",
+      title: "Typische Fehler in der Arbeit",
+      md: `- \`code = code;\` im Konstruktor ändert nichts – gemeint ist \`this.code = code;\`.
+- \`if (a = b)\` ist eine Zuweisung, verglichen wird mit \`==\`.
+- \`get { return Lautstaerke; }\` ruft sich selbst auf (Endlosschleife) – zurückgegeben wird das **Attribut** in Kleinschreibung.
+- Grenzen genau lesen: „ab 7 Tagen“ heißt \`>= 7\`, „mehr als 7“ heißt \`> 7\`.
+- \`(int)(135 / 10.0)\` ergibt 13 – die Umwandlung schneidet ab, sie rundet nicht.
+- Werte im Hauptprogramm **nicht fest eintippen**, sondern über die Methoden berechnen.`,
+    },
+  ],
 };

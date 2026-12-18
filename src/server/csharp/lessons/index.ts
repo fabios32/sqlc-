@@ -7,12 +7,13 @@ import { oop4 } from "./oop-4";
 import { oop5 } from "./oop-5";
 import { oop6 } from "./oop-6";
 import { dateien } from "./dateien";
+import { probe } from "./probe";
 
 /**
  * Registrierte C#-Lektionen (Bezeichnungen wie im Unterricht).
  * Zu OOP 2 liegt kein Material vor – deshalb gibt es diese Lektion nicht.
  */
-export const csharpLessons: CSharpLessonDefinition[] = [oop1, oop3, oop4, oop5, oop6, dateien];
+export const csharpLessons: CSharpLessonDefinition[] = [oop1, oop3, oop4, oop5, oop6, dateien, probe];
 
 const taskIndex = new Map<string, CSharpTaskDefinition>(csharpLessons.flatMap((l) => l.tasks.map((t) => [t.id, t])));
 

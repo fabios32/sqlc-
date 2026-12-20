@@ -75,11 +75,10 @@ ${eigenschaften2}
         }
         set
         {
-            if (value < 1)
+            if (value >= 1)          // nur gültige Werte speichern
             {
-                throw new ArgumentOutOfRangeException("MaxLebenspunkte", "Mindestens 1 Lebenspunkt.");
+                maxLebenspunkte = value;
             }
-            maxLebenspunkte = value;
         }
     }
 }`;
@@ -301,14 +300,9 @@ Console.WriteLine(held.Name);
 Console.WriteLine(gegner.Name);`;
 
 const main3 = `${main2}
-try
-{
-    held.MaxLebenspunkte = 0;
-}
-catch (ArgumentOutOfRangeException)
-{
-    Console.WriteLine("Ungültig!");
-}`;
+held.MaxLebenspunkte = 80;
+held.MaxLebenspunkte = 0;          // ungültig → wird ignoriert
+Console.WriteLine(held.MaxLebenspunkte);`;
 
 const main4 = `Spielfigur held = new Spielfigur("Mira");
 Spielfigur gegner = new Spielfigur("Ork", 30);
@@ -539,21 +533,21 @@ p.Gleich("Lebenspunkte liefert das Attribut lebenspunkte", 42, () => { var s = n
     // ============================================================ Level 3
     {
       order: 3,
-      title: "Fehler melden mit throw",
+      title: "Werte begrenzen",
       description:
         "Neue Regel: Eine Spielfigur hat **mindestens 1** maximalen Lebenspunkt.\n\n" +
         "- Neues Attribut `maxLebenspunkte` (int, private)\n" +
         "- Eigenschaft `MaxLebenspunkte` zum Lesen und Schreiben\n" +
-        "- Ist der neue Wert **kleiner als 1**, löst der set-Block eine `ArgumentOutOfRangeException` aus. Der alte Wert bleibt.\n" +
-        "- Im Hauptprogramm: Versuche `held.MaxLebenspunkte = 0;` und fange den Fehler mit `try`/`catch` ab. Gib dann `Ungültig!` aus.",
+        "- Ist der neue Wert **kleiner als 1**, wird er **ignoriert** – der alte Wert bleibt.\n" +
+        "- Im Hauptprogramm: Setze `held.MaxLebenspunkte = 80;`, danach `held.MaxLebenspunkte = 0;` und gib `held.MaxLebenspunkte` aus. Es muss `80` erscheinen.",
       difficulty: "medium",
-      topics: ["throw", "try", "catch", "Exception"],
+      topics: ["set", "value", "Werte prüfen"],
       solutionCode: programFrame(main3, klasse3),
       requirements: [
         "Attribut maxLebenspunkte und Eigenschaft MaxLebenspunkte (lesen und schreiben)",
-        "Werte unter 1 lösen ArgumentOutOfRangeException aus",
-        "Der alte Wert bleibt nach dem Fehler erhalten",
-        "Hauptprogramm fängt den Fehler ab und gibt Ungültig! aus",
+        "Werte unter 1 werden ignoriert, der alte Wert bleibt",
+        "1 ist erlaubt",
+        "Hauptprogramm gibt 80 aus",
       ],
       harness: `
 p.AttributePrivat("Spielfigur");
@@ -561,18 +555,14 @@ p.Attribut("Spielfigur", "maxLebenspunkte", typeof(int), false);
 p.Eigenschaft("Spielfigur", "MaxLebenspunkte", typeof(int), true);
 p.Gleich("Gültiger Wert wird gespeichert", 80, () => { var s = new Spielfigur(); s.MaxLebenspunkte = 80; return s.MaxLebenspunkte; });
 p.Gleich("1 ist erlaubt", 1, () => { var s = new Spielfigur(); s.MaxLebenspunkte = 1; return s.MaxLebenspunkte; });
-p.Wirft<ArgumentOutOfRangeException>("0 löst ArgumentOutOfRangeException aus", () => { var s = new Spielfigur(); s.MaxLebenspunkte = 0; });
-p.Wirft<ArgumentOutOfRangeException>("-5 löst ArgumentOutOfRangeException aus", () => { var s = new Spielfigur(); s.MaxLebenspunkte = -5; });
-p.Gleich("Nach dem Fehler bleibt der alte Wert", 80, () => { var s = new Spielfigur(); s.MaxLebenspunkte = 80; try { s.MaxLebenspunkte = -1; } catch (ArgumentOutOfRangeException) { } return s.MaxLebenspunkte; });
-${hatZeile("Ungültig!", "Hauptprogramm gibt Ungültig! aus", "Fange den Fehler in Main mit try/catch ab und gib im catch-Block Ungültig! aus.")}
+p.Gleich("0 wird ignoriert", 80, () => { var s = new Spielfigur(); s.MaxLebenspunkte = 80; s.MaxLebenspunkte = 0; return s.MaxLebenspunkte; });
+p.Gleich("-5 wird ignoriert", 80, () => { var s = new Spielfigur(); s.MaxLebenspunkte = 80; s.MaxLebenspunkte = -5; return s.MaxLebenspunkte; });
+${hatZeile("80", "Hauptprogramm gibt 80 aus", "Setze erst 80, dann 0, und gib danach held.MaxLebenspunkte aus.")}
 `,
-      sourceChecks: [
-        { title: "try/catch im Hauptprogramm", pattern: /\btry\b[\s\S]*\bcatch\b/, message: "Fange den Fehler mit try { … } catch (ArgumentOutOfRangeException) { … } ab." },
-      ],
       hints: [
-        "Erst prüfen, dann speichern: Wenn der Wert zu klein ist, mit throw abbrechen – die Zuweisung darunter läuft dann nicht mehr.",
-        "throw new ArgumentOutOfRangeException(\"MaxLebenspunkte\", \"Mindestens 1\"); und im Hauptprogramm try { … } catch (ArgumentOutOfRangeException) { … }",
-        "set { if (value < 1) { throw new …; } maxLebenspunkte = value; } – Main: try { held.MaxLebenspunkte = 0; } catch (ArgumentOutOfRangeException) { Console.WriteLine(\"Ungültig!\"); }",
+        "Im set-Block entscheidest du, ob value gespeichert wird. Ist value zu klein, passiert einfach nichts – der alte Wert bleibt.",
+        "„Mindestens 1“ heißt: 1 ist erlaubt, 0 nicht. Die Bedingung zum Speichern lautet value >= 1.",
+        "set { if (value >= 1) { maxLebenspunkte = value; } } – Main: held.MaxLebenspunkte = 80; held.MaxLebenspunkte = 0; Console.WriteLine(held.MaxLebenspunkte);",
       ],
       sprint: {
         minutes: 20,
@@ -580,32 +570,32 @@ ${hatZeile("Ungültig!", "Hauptprogramm gibt Ungültig! aus", "Fange den Fehler 
         cards: [
           {
             kind: "read",
-            title: "Alarm schlagen",
-            md: "Manchmal soll ein ungültiger Wert nicht still ignoriert werden. Dann schlägt der set-Block **Alarm**: `throw`.\n\nDas Hauptprogramm **fängt** den Alarm mit `try`/`catch`. Ohne das stürzt das Programm ab.",
+            title: "Der Türsteher sagt Nein",
+            md: "Der set-Block ist der **Türsteher**: Nur gültige Werte kommen in das Attribut. Ein ungültiger Wert wird einfach **nicht gespeichert** – der alte Wert bleibt.\n\nSo machst du es auch in der Spielfigur: Lebenspunkte nie unter 0, nie über das Maximum.",
           },
           {
             kind: "read",
             title: "So geht's",
-            md: "```\n// in der Klasse\nset\n{\n    if (value < 0)\n    {\n        throw new ArgumentOutOfRangeException(\"Preis\", \"Nicht negativ!\");\n    }\n    preis = value;            // läuft nach throw NICHT mehr\n}\n\n// im Hauptprogramm\ntry\n{\n    artikel.Preis = -5;\n}\ncatch (ArgumentOutOfRangeException)\n{\n    Console.WriteLine(\"Fehler!\");\n}\n```",
+            md: "```\n// in der Klasse\nset\n{\n    if (value >= 0)          // nur gültige Werte\n    {\n        preis = value;\n    }\n}\n\n// im Hauptprogramm\nartikel.Preis = 10;\nartikel.Preis = -5;          // wird ignoriert\nConsole.WriteLine(artikel.Preis);   // 10\n```",
           },
           {
             kind: "trap",
             title: "Merke",
-            md: "Eine Exception ist ein **Laufzeitfehler**. Der Compiler meldet sie **nicht** – sie passiert erst, wenn das Programm läuft.",
+            md: "Grenzen genau lesen: „**mindestens** 1“ heißt `>= 1` – die 1 ist erlaubt. „**mehr als** 1“ wäre `> 1`. Genau hier gibt es in der Arbeit oft Punktabzug.",
           },
         ],
         quiz: [
           {
-            a: "Mit `throw new ArgumentOutOfRangeException(…)` kann ein set-Block eine ungültige Zuweisung melden.",
-            b: "Eine Exception wird schon vom Compiler gemeldet, bevor das Programm startet.",
+            a: "Im set-Block kann man prüfen, ob `value` gültig ist, bevor man ihn speichert.",
+            b: "Ein ungültiger Wert wird automatisch von C# abgelehnt, auch ohne Prüfung im set.",
             answer: 1,
-            why: "Exceptions passieren erst zur Laufzeit.",
+            why: "C# prüft nichts von selbst – die Prüfung musst du in den set-Block schreiben.",
           },
           {
-            a: "Nach `throw` läuft der Rest des Blocks weiter.",
-            b: "Mit try/catch kann man eine Exception abfangen.",
+            a: "„Mindestens 1“ schreibt man als `value > 1`.",
+            b: "Wird ein ungültiger Wert ignoriert, bleibt der alte Wert im Attribut.",
             answer: 2,
-            why: "throw bricht sofort ab – deshalb bleibt der alte Wert erhalten.",
+            why: "„Mindestens 1“ ist `value >= 1` – die 1 gehört dazu.",
           },
         ],
       },
@@ -620,7 +610,7 @@ ${hatZeile("Ungültig!", "Hauptprogramm gibt Ungültig! aus", "Fange den Fehler 
         "- `Spielfigur(string name)`: 100 maximale Lebenspunkte, startet mit vollen Lebenspunkten, Level 1\n" +
         "- `Spielfigur(string name, int maxLebenspunkte)`: wie oben, aber mit eigenem Maximum – **mindestens 50**. Kleinere Werte werden zu 50.\n" +
         "- Den Namen über die Eigenschaft setzen (`Name = name;`), damit `Namenlos` auch hier greift\n\n" +
-        "**Umbauen:** Wie im Arbeitsblatt ist `MaxLebenspunkte` ab jetzt **nur lesbar** – lösche den set-Block (und den try/catch in Main).\n\n" +
+        "**Umbauen:** Wie im Arbeitsblatt ist `MaxLebenspunkte` ab jetzt **nur lesbar** – lösche den set-Block (und die Zeilen mit `MaxLebenspunkte = …` in Main).\n\n" +
         "Du wirst sehen: `new Spielfigur()` in Main wird jetzt **rot**. Warum, steht links. Ändere es zu `new Spielfigur(\"Mira\")` und `new Spielfigur(\"Ork\", 30)`.",
       difficulty: "medium",
       topics: ["Konstruktor", "Überladung", "this", "Standardkonstruktor"],

@@ -147,21 +147,20 @@ public double Diagonale
     },
     {
       kind: "rule",
-      title: "Fehler melden mit throw",
-      md: `Statt einen falschen Wert still zu ignorieren, kann der set-Block **laut Alarm schlagen**:
+      title: "Ungültige Werte ignorieren",
+      md: `Ein ungültiger Wert wird im set-Block einfach **nicht gespeichert** – der alte Wert bleibt:
 
 \`\`\`csharp
 set
 {
-    if (value < 0 || value > 59)
+    if (value >= 0 && value <= 59)
     {
-        throw new ArgumentOutOfRangeException(nameof(value), "Minuten müssen zwischen 0 und 59 liegen.");
+        minuten = value;
     }
-    minuten = value;
 }
 \`\`\`
 
-\`throw\` bricht sofort ab, der Wert wird **nicht** gespeichert. Welche Variante gewünscht ist (ignorieren oder Ausnahme), steht in der Aufgabe.`,
+Alternative: auf einen gültigen Wert **korrigieren** (z. B. \`if (value < 0) { value = 0; }\`). Welche Variante gewünscht ist, steht in der Aufgabe.`,
     },
     {
       kind: "pitfall",
@@ -242,12 +241,16 @@ C# sucht sich anhand der Werte bei \`new\` den passenden aus: \`new Buch("Momo")
     {
       kind: "rule",
       title: "Prüfen im Konstruktor",
-      md: `Auch der Konstruktor kann ungültige Werte ablehnen:
+      md: `Auch der Konstruktor kann ungültige Werte korrigieren:
 
 \`\`\`csharp
 if (seiten < 1)
 {
-    throw new ArgumentException("Ein Buch hat mindestens eine Seite.");
+    this.seiten = 1;
+}
+else
+{
+    this.seiten = seiten;
 }
 \`\`\`
 
@@ -524,7 +527,7 @@ Ausgabe: \`Bello sagt: Wuff!\``,
       md: `Die Probearbeit fragt alles aus OOP 1–6 an einem durchgehenden Beispiel ab: einem **Fahrradverleih**. Die Aufgaben bauen aufeinander auf – wie in einer echten Klassenarbeit.
 
 - **Klasse nach Vorgabe** umsetzen (UML: \`-\` heißt private, \`+\` heißt public)
-- **Methoden** mit Rückgabewert und Regeln (Rabatt, Grenzen, Ausnahmen)
+- **Methoden** mit Rückgabewert und Regeln (Rabatt, Grenzen)
 - eine **eigene Klasse** mit zwei Konstruktoren
 - eine **Liste von Objekten** durchlaufen (zählen, Minimum suchen)
 - **Fehler finden** und begründen
@@ -538,7 +541,7 @@ Versuchen Sie es erst ohne Hinweise – auch in der Arbeit gibt es keine.`,
       md: `1. **Attribute**: \`private\`, camelCase, Datentyp aus der Vorgabe.
 2. **Konstruktoren**: heißen wie die Klasse, kein Rückgabetyp. Gleiche Namen von Parameter und Attribut mit \`this.\` unterscheiden.
 3. **Eigenschaften**: PascalCase. Nur lesbar → nur \`get\`. Prüfung im \`set\`, der neue Wert steht in \`value\`.
-4. **Ungültige Werte**: entweder ignorieren (\`return;\`), korrigieren (z. B. auf 0 setzen) oder melden (\`throw new ArgumentException("…");\`) – was genau, steht in der Aufgabe.
+4. **Ungültige Werte**: entweder ignorieren (nicht speichern) oder korrigieren (z. B. auf 0 setzen) – was genau, steht in der Aufgabe.
 5. **Methoden** mit Rückgabetyp brauchen auf **jedem** Weg ein \`return\`.
 6. Im Konstruktor Werte über die **Eigenschaft** setzen (\`Modell = modell;\`), wenn die Prüfung auch dort gelten soll.`,
     },

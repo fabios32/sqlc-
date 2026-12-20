@@ -3,7 +3,7 @@ import { type CSharpLessonDefinition, defineCSharpTasks, programFrame } from "..
 /**
  * OOP 3 – Datenkapselung / Eigenschaften
  * Inhalte laut Unterricht: private Attribute, public Eigenschaften mit get/set, value,
- * Prüfungen im set-Block, schreibgeschützte und berechnete Eigenschaften, Ausnahmen (throw).
+ * Prüfungen im set-Block, schreibgeschützte und berechnete Eigenschaften.
  */
 export const oop3: CSharpLessonDefinition = {
   id: "oop-3",
@@ -144,27 +144,26 @@ p.Gleich("null als Email wird ignoriert", "a@b.de", () => { var b = new Benutzer
     },
     {
       order: 4,
-      title: "Uhrzeit mit Ausnahmen",
+      title: "Uhrzeit mit Prüfung",
       description:
         "Schreiben Sie eine Klasse `Uhrzeit` mit den privaten Attributen `stunde` und `minute` (int, Startwert jeweils 0) und den Eigenschaften `Stunde` und `Minute` (int, get und set).\n\n" +
         "- `Stunde` erlaubt 0 bis 23, `Minute` erlaubt 0 bis 59.\n" +
-        "- Bei einem ungültigen Wert wird eine `ArgumentOutOfRangeException` ausgelöst (`throw`); der bisherige Wert bleibt erhalten.\n" +
+        "- Ein ungültiger Wert wird ignoriert: Der bisherige Wert bleibt erhalten.\n" +
         "- Die schreibgeschützte, berechnete Eigenschaft `Anzeige` (string) liefert die Uhrzeit zweistellig im Format `08:05`.\n\n" +
         "Tipp: `zahl.ToString(\"00\")` liefert eine Zahl mindestens zweistellig.",
       difficulty: "hard",
-      topics: ["throw", "ArgumentOutOfRangeException", "berechnete Eigenschaft"],
+      topics: ["Prüfung im set", "Bereich prüfen", "berechnete Eigenschaft"],
       solutionCode: programFrame(
-        'Uhrzeit u = new Uhrzeit();\nu.Stunde = 8;\nu.Minute = 5;\nConsole.WriteLine(u.Anzeige);\n\ntry\n{\n    u.Stunde = 25;\n}\ncatch (ArgumentOutOfRangeException ex)\n{\n    Console.WriteLine("Fehler: " + ex.Message);\n}',
+        'Uhrzeit u = new Uhrzeit();\nu.Stunde = 8;\nu.Minute = 5;\nConsole.WriteLine(u.Anzeige);\n\nu.Stunde = 25;               // ungültig → wird ignoriert\nConsole.WriteLine(u.Anzeige); // weiterhin 08:05',
         "class Uhrzeit\n{\n    private int stunde;\n    private int minute;\n\n" +
-          '    public int Stunde\n    {\n        get { return stunde; }\n        set\n        {\n            if (value < 0 || value > 23)\n            {\n                throw new ArgumentOutOfRangeException(nameof(Stunde), "Die Stunde muss zwischen 0 und 23 liegen.");\n            }\n            stunde = value;\n        }\n    }\n\n' +
-          '    public int Minute\n    {\n        get { return minute; }\n        set\n        {\n            if (value < 0 || value > 59)\n            {\n                throw new ArgumentOutOfRangeException(nameof(Minute), "Die Minute muss zwischen 0 und 59 liegen.");\n            }\n            minute = value;\n        }\n    }\n\n' +
+          '    public int Stunde\n    {\n        get { return stunde; }\n        set\n        {\n            if (value >= 0 && value <= 23)\n            {\n                stunde = value;\n            }\n        }\n    }\n\n' +
+          '    public int Minute\n    {\n        get { return minute; }\n        set\n        {\n            if (value >= 0 && value <= 59)\n            {\n                minute = value;\n            }\n        }\n    }\n\n' +
           '    public string Anzeige\n    {\n        get { return stunde.ToString("00") + ":" + minute.ToString("00"); }\n    }\n}',
       ),
       requirements: [
         "Alle Attribute sind private",
         "Eigenschaften Stunde und Minute (int, lesen und schreiben), Startwert 0",
-        "Ungültige Werte lösen ArgumentOutOfRangeException aus",
-        "Nach einer Ausnahme bleibt der alte Wert erhalten",
+        "Ungültige Werte werden ignoriert, der alte Wert bleibt erhalten",
         "Schreibgeschützte Eigenschaft Anzeige im Format hh:mm",
       ],
       harness: `
@@ -175,23 +174,16 @@ p.Eigenschaft("Uhrzeit", "Anzeige", typeof(string), false);
 p.Gleich("Startwert", "00:00", () => new Uhrzeit().Anzeige);
 p.Gleich("Anzeige zweistellig", "08:05", () => { var u = new Uhrzeit(); u.Stunde = 8; u.Minute = 5; return u.Anzeige; });
 p.Gleich("Anzeige zweistellige Werte", "23:59", () => { var u = new Uhrzeit(); u.Stunde = 23; u.Minute = 59; return u.Anzeige; });
-p.Wirft<ArgumentOutOfRangeException>("Stunde 24 löst eine Ausnahme aus", () => new Uhrzeit().Stunde = 24);
-p.Wirft<ArgumentOutOfRangeException>("Stunde -1 löst eine Ausnahme aus", () => new Uhrzeit().Stunde = -1);
-p.Wirft<ArgumentOutOfRangeException>("Minute 60 löst eine Ausnahme aus", () => new Uhrzeit().Minute = 60);
-p.Wirft<ArgumentOutOfRangeException>("Minute -5 löst eine Ausnahme aus", () => new Uhrzeit().Minute = -5);
-p.WirftNicht("Grenzwerte 0 und 23/59 sind erlaubt", () => { var u = new Uhrzeit(); u.Stunde = 0; u.Stunde = 23; u.Minute = 0; u.Minute = 59; });
-p.Gleich("Alter Wert bleibt nach Ausnahme erhalten", "10:30", () =>
-{
-    var u = new Uhrzeit(); u.Stunde = 10; u.Minute = 30;
-    try { u.Stunde = 99; } catch (ArgumentOutOfRangeException) { }
-    try { u.Minute = 99; } catch (ArgumentOutOfRangeException) { }
-    return u.Anzeige;
-});
+p.Gleich("Stunde 24 wird ignoriert", "10:30", () => { var u = new Uhrzeit(); u.Stunde = 10; u.Minute = 30; u.Stunde = 24; return u.Anzeige; });
+p.Gleich("Stunde -1 wird ignoriert", "10:30", () => { var u = new Uhrzeit(); u.Stunde = 10; u.Minute = 30; u.Stunde = -1; return u.Anzeige; });
+p.Gleich("Minute 60 wird ignoriert", "10:30", () => { var u = new Uhrzeit(); u.Stunde = 10; u.Minute = 30; u.Minute = 60; return u.Anzeige; });
+p.Gleich("Minute -5 wird ignoriert", "10:30", () => { var u = new Uhrzeit(); u.Stunde = 10; u.Minute = 30; u.Minute = -5; return u.Anzeige; });
+p.Gleich("Grenzwerte 0 und 23/59 sind erlaubt", "23:00", () => { var u = new Uhrzeit(); u.Stunde = 23; u.Minute = 59; u.Minute = 0; return u.Anzeige; });
 `,
       hints: [
-        "Statt einen ungültigen Wert stillschweigend zu ignorieren, meldet die Klasse den Fehler mit einer Ausnahme. Das aufrufende Programm kann ihn mit try-catch abfangen.",
-        "throw new ArgumentOutOfRangeException(…) bricht den set-Block sofort ab – die Zuweisung danach wird nicht mehr ausgeführt. Achten Sie auf die genaue Schreibweise des Ausnahmetyps.",
-        "Aufbau: set { if (value < 0 || value > 23) { throw new ArgumentOutOfRangeException(…); } stunde = value; } und get { return stunde.ToString(\"00\") + \":\" + minute.ToString(\"00\"); }",
+        "Im set-Block wird value nur gespeichert, wenn er im erlaubten Bereich liegt. Sonst passiert einfach nichts – der alte Wert bleibt.",
+        "Bereich prüfen mit &&: value >= 0 && value <= 23. Die Grenzen 0 und 23 sind erlaubt.",
+        "Aufbau: set { if (value >= 0 && value <= 23) { stunde = value; } } und get { return stunde.ToString(\"00\") + \":\" + minute.ToString(\"00\"); }",
       ],
     },
     {

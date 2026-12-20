@@ -21,8 +21,6 @@ const SNIPPETS: [string, string, string][] = [
   ["for", "for-Schleife", "for (int ${1:i} = 0; ${1:i} < ${2:anzahl}; ${1:i}++)\n{\n    $0\n}"],
   ["foreach", "foreach-Schleife", "foreach (${1:var} ${2:element} in ${3:liste})\n{\n    $0\n}"],
   ["while", "while-Schleife", "while (${1:bedingung})\n{\n    $0\n}"],
-  ["try", "try-catch", "try\n{\n    $1\n}\ncatch (${2:Exception} ex)\n{\n    Console.WriteLine(ex.Message);\n}"],
-  ["throw", "Ausnahme auslösen", "throw new ${1:ArgumentOutOfRangeException}(${2:nameof(value)}, \"${3:Meldung}\");"],
   ["method", "Methode", "public ${1:void} ${2:Name}(${3})\n{\n    $0\n}"],
 ];
 

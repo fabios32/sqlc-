@@ -199,7 +199,7 @@ p.Gleich("Kilometerstand bleibt beim Laden gleich", 10.0, () => { var s = new ES
       title: "Parkhaus",
       description:
         "Schreiben Sie eine Klasse `Parkhaus` mit den privaten Attributen `kapazitaet` und `belegt` (int).\n\n" +
-        "- Konstruktor `Parkhaus(int kapazitaet)`: Die Kapazität muss mindestens 1 sein, sonst `ArgumentOutOfRangeException`. Zu Beginn ist kein Platz belegt.\n" +
+        "- Konstruktor `Parkhaus(int kapazitaet)`: Die Kapazität ist mindestens 1 – kleinere Werte werden auf 1 gesetzt. Zu Beginn ist kein Platz belegt.\n" +
         "- Schreibgeschützte Eigenschaften `Kapazitaet` und `Belegt` sowie die berechnete Eigenschaft `FreiePlaetze` (alle int).\n" +
         "- Methode `bool Einfahren()`: belegt einen Platz, wenn einer frei ist, sonst `false`.\n" +
         "- Methode `bool Ausfahren()`: gibt einen Platz frei, wenn mindestens einer belegt ist, sonst `false`.",
@@ -208,14 +208,14 @@ p.Gleich("Kilometerstand bleibt beim Laden gleich", 10.0, () => { var s = new ES
       solutionCode: programFrame(
         'Parkhaus ph = new Parkhaus(2);\nConsole.WriteLine(ph.Einfahren());\nConsole.WriteLine(ph.Einfahren());\nConsole.WriteLine(ph.Einfahren());\nConsole.WriteLine("Frei: " + ph.FreiePlaetze);',
         "class Parkhaus\n{\n    private int kapazitaet;\n    private int belegt;\n\n" +
-          '    public Parkhaus(int kapazitaet)\n    {\n        if (kapazitaet < 1)\n        {\n            throw new ArgumentOutOfRangeException(nameof(kapazitaet), "Ein Parkhaus braucht mindestens einen Platz.");\n        }\n        this.kapazitaet = kapazitaet;\n        belegt = 0;\n    }\n\n' +
+          '    public Parkhaus(int kapazitaet)\n    {\n        if (kapazitaet < 1)\n        {\n            kapazitaet = 1;\n        }\n        this.kapazitaet = kapazitaet;\n        belegt = 0;\n    }\n\n' +
           "    public int Kapazitaet { get { return kapazitaet; } }\n    public int Belegt { get { return belegt; } }\n    public int FreiePlaetze { get { return kapazitaet - belegt; } }\n\n" +
           "    public bool Einfahren()\n    {\n        if (belegt >= kapazitaet)\n        {\n            return false;\n        }\n        belegt++;\n        return true;\n    }\n\n" +
           "    public bool Ausfahren()\n    {\n        if (belegt <= 0)\n        {\n            return false;\n        }\n        belegt--;\n        return true;\n    }\n}",
       ),
       requirements: [
         "Alle Attribute sind private",
-        "Konstruktor Parkhaus(int) mit Prüfung (ArgumentOutOfRangeException)",
+        "Konstruktor Parkhaus(int) mit Prüfung (mindestens 1)",
         "Schreibgeschützte Eigenschaften Kapazitaet, Belegt, FreiePlaetze (int)",
         "Methoden bool Einfahren() und bool Ausfahren()",
         "Volles bzw. leeres Parkhaus: false, keine Änderung",
@@ -238,7 +238,7 @@ p.Gleich("Ausfahren liefert true", true, () => { var h = new Parkhaus(2); h.Einf
 p.Gleich("Ausfahren gibt Platz frei", 2, () => { var h = new Parkhaus(2); h.Einfahren(); h.Ausfahren(); return h.FreiePlaetze; });
 p.Gleich("Leeres Parkhaus: Ausfahren liefert false", false, () => new Parkhaus(2).Ausfahren());
 p.Gleich("Leeres Parkhaus bleibt bei 0", 0, () => { var h = new Parkhaus(2); h.Ausfahren(); return h.Belegt; });
-p.Wirft<ArgumentOutOfRangeException>("Kapazität 0 löst eine Ausnahme aus", () => new Parkhaus(0));
+p.Gleich("Kapazität 0 wird zu 1", 1, () => new Parkhaus(0).Kapazitaet);
 p.KeinAttribut("Parkhaus", "freiePlaetze", "Die freien Plätze werden aus Kapazität und Belegung berechnet.");
 `,
       hints: [
@@ -253,7 +253,7 @@ p.KeinAttribut("Parkhaus", "freiePlaetze", "Die freien Plätze werden aus Kapazi
       description:
         "Eine Spielfigur steht auf einem Spielfeld mit 10 × 10 Feldern (Koordinaten jeweils 0 bis 9). Schreiben Sie eine Klasse `Spielfigur` mit\n\n" +
         "- den privaten Attributen `x` und `y` (int),\n" +
-        "- dem Konstruktor `Spielfigur(int x, int y)` – liegt die Position außerhalb des Felds, `ArgumentOutOfRangeException`,\n" +
+        "- dem Konstruktor `Spielfigur(int x, int y)` – liegt die Position außerhalb des Felds, startet die Figur auf Feld (0|0),\n" +
         "- den schreibgeschützten Eigenschaften `X` und `Y`,\n" +
         "- der Methode `bool Bewegen(int dx, int dy)`, die die Figur um dx Felder nach rechts und dy Felder nach unten bewegt – aber nur, wenn das Ziel noch auf dem Spielfeld liegt. Sonst bleibt die Figur stehen und die Methode liefert `false`,\n" +
         "- der Methode `string Beschreibung()`, die z. B. `Figur auf Feld (3|4)` zurückgibt.",
@@ -262,7 +262,7 @@ p.KeinAttribut("Parkhaus", "freiePlaetze", "Die freien Plätze werden aus Kapazi
       solutionCode: programFrame(
         "Spielfigur figur = new Spielfigur(3, 4);\nfigur.Bewegen(2, -1);\nConsole.WriteLine(figur.Beschreibung());",
         "class Spielfigur\n{\n    private int x;\n    private int y;\n\n" +
-          '    public Spielfigur(int x, int y)\n    {\n        if (!AufDemFeld(x, y))\n        {\n            throw new ArgumentOutOfRangeException("Die Startposition liegt außerhalb des Spielfelds.");\n        }\n        this.x = x;\n        this.y = y;\n    }\n\n' +
+          '    public Spielfigur(int x, int y)\n    {\n        if (AufDemFeld(x, y))\n        {\n            this.x = x;\n            this.y = y;\n        }\n        else\n        {\n            this.x = 0;\n            this.y = 0;\n        }\n    }\n\n' +
           "    public int X { get { return x; } }\n    public int Y { get { return y; } }\n\n" +
           "    public bool Bewegen(int dx, int dy)\n    {\n        int neuX = x + dx;\n        int neuY = y + dy;\n        if (!AufDemFeld(neuX, neuY))\n        {\n            return false;\n        }\n        x = neuX;\n        y = neuY;\n        return true;\n    }\n\n" +
           '    public string Beschreibung()\n    {\n        return "Figur auf Feld (" + x + "|" + y + ")";\n    }\n\n' +
@@ -291,8 +291,8 @@ p.Gleich("Bis an den Rand ist erlaubt", "Figur auf Feld (9|0)", () => { var f = 
 p.Gleich("Über den rechten Rand liefert false", false, () => new Spielfigur(8, 8).Bewegen(2, 0));
 p.Gleich("Über den oberen Rand ändert nichts", "Figur auf Feld (2|1)", () => { var f = new Spielfigur(2, 1); f.Bewegen(0, -2); return f.Beschreibung(); });
 p.Gleich("Nur eine Koordinate außerhalb: keine Teilbewegung", "Figur auf Feld (5|9)", () => { var f = new Spielfigur(5, 9); f.Bewegen(1, 1); return f.Beschreibung(); });
-p.Wirft<ArgumentOutOfRangeException>("Start x = 10 löst eine Ausnahme aus", () => new Spielfigur(10, 0));
-p.Wirft<ArgumentOutOfRangeException>("Start y = -1 löst eine Ausnahme aus", () => new Spielfigur(0, -1));
+p.Gleich("Start x = 10 → Feld (0|0)", "Figur auf Feld (0|0)", () => new Spielfigur(10, 5).Beschreibung());
+p.Gleich("Start y = -1 → Feld (0|0)", "Figur auf Feld (0|0)", () => new Spielfigur(4, -1).Beschreibung());
 `,
       hints: [
         "Berechnen Sie die Zielposition zuerst in lokalen Variablen. Erst wenn sie auf dem Feld liegt, übernehmen Sie sie in die Attribute.",

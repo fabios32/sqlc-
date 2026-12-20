@@ -2,7 +2,7 @@ import { type CSharpLessonDefinition, defineCSharpTasks, programFrame } from "..
 
 /**
  * Probearbeit – eigene Klassenarbeits-Aufgaben rund um einen Fahrradverleih. Sie kombinieren alles aus
- * OOP 1–6: private Attribute, Eigenschaften mit Prüfung und Ausnahmen, überladene Konstruktoren mit this,
+ * OOP 1–6: private Attribute, Eigenschaften mit Prüfung, überladene Konstruktoren mit this,
  * Methoden mit Rückgabewert, Listen von Objekten, Fehlersuche und ein Hauptprogramm mit fester Ausgabe.
  */
 
@@ -21,6 +21,7 @@ const fahrradKopf = `public class Fahrrad
     {
         this.rahmennummer = rahmennummer;
         Modell = modell;
+        this.tagespreis = 15;      // Standardpreis, falls der übergebene Preis ungültig ist
         Tagespreis = tagespreis;
         verliehen = false;
     }
@@ -69,11 +70,10 @@ const fahrradKopf = `public class Fahrrad
         }
         set
         {
-            if (value <= 0)
+            if (value > 0)
             {
-                throw new ArgumentException("Der Tagespreis muss größer als 0 sein.");
+                tagespreis = value;
             }
-            tagespreis = value;
         }
     }
 
@@ -107,7 +107,7 @@ const fahrradMethoden = `
     {
         if (tage < 1)
         {
-            throw new ArgumentException("Es muss mindestens ein Tag sein.");
+            return 0;
         }
         double preis = tage * tagespreis;
         if (tage >= 7)
@@ -343,14 +343,8 @@ Console.WriteLine("Miete für 10 Tage: " + preis + " €");
 lena.PunkteSammeln(preis);
 Console.WriteLine(lena.Name + " hat " + lena.Bonuspunkte + " Bonuspunkte");
 
-try
-{
-    city.Tagespreis = -3;
-}
-catch (ArgumentException)
-{
-    Console.WriteLine("Ungültiger Preis – bleibt bei " + city.Tagespreis + " €");
-}`;
+city.Tagespreis = -3;
+Console.WriteLine("Ungültiger Preis – bleibt bei " + city.Tagespreis + " €");`;
 
 const fahrradStruktur = `
 p.AttributePrivat("Fahrrad");
@@ -395,17 +389,17 @@ export const probe: CSharpLessonDefinition = {
         "- Ein neues Fahrrad ist nie verliehen.\n" +
         "- Ohne Preisangabe kostet ein Fahrrad 15 € pro Tag.\n" +
         "- Ein leeres Modell wird zu „Unbekannt“ – auch im Konstruktor.\n" +
-        "- Ein Tagespreis von 0 oder weniger löst eine `ArgumentException` aus; der alte Preis bleibt dann erhalten.\n\n" +
+        "- Ein Tagespreis von 0 oder weniger wird ignoriert, der alte Preis bleibt erhalten. Ist der Preis schon im Konstruktor ungültig, gilt der Standardpreis von 15 €.\n\n" +
         "Tipp: Setzen Sie Modell und Preis im Konstruktor über die Eigenschaften (`Modell = modell;`), dann greifen die Prüfungen automatisch.",
       difficulty: "medium",
-      topics: ["UML", "private Attribute", "Eigenschaften", "Überladung", "throw"],
+      topics: ["UML", "private Attribute", "Eigenschaften", "Überladung", "Prüfung im set"],
       solutionCode: programFrame('Fahrrad rad = new Fahrrad("R-101", "City-Bike", 12);\nConsole.WriteLine(rad.Modell + ": " + rad.Tagespreis + " €");', fahrradOhneMethoden),
       requirements: [
         "Vier private Attribute wie in der Vorgabe",
         "Rahmennummer und Verliehen nur lesbar, Modell und Tagespreis lesen und schreiben",
         "Zwei Konstruktoren, ohne Preisangabe 15 € pro Tag",
         "Leeres Modell wird zu „Unbekannt“",
-        "Tagespreis ≤ 0 löst ArgumentException aus, alter Preis bleibt",
+        "Tagespreis ≤ 0 wird ignoriert (im Konstruktor: 15 €)",
       ],
       harness:
         fahrradStruktur +
@@ -421,15 +415,14 @@ p.Gleich("Leeres Modell im zweiten Konstruktor", "Unbekannt", () => new Fahrrad(
 p.Gleich("Modell ändern", "E-Bike", () => { var f = new Fahrrad("R-104", "Stadtrad", 10); f.Modell = "E-Bike"; return f.Modell; });
 p.Gleich("Leeres Modell über die Eigenschaft", "Unbekannt", () => { var f = new Fahrrad("R-104", "Stadtrad", 10); f.Modell = ""; return f.Modell; });
 p.Gleich("Tagespreis ändern", 18.5, () => { var f = new Fahrrad("R-105", "Rennrad", 20); f.Tagespreis = 18.5; return f.Tagespreis; });
-p.Wirft<ArgumentException>("Tagespreis 0 löst eine Ausnahme aus", () => new Fahrrad("R-106", "Rennrad", 20).Tagespreis = 0);
-p.Wirft<ArgumentException>("Tagespreis -5 löst eine Ausnahme aus", () => new Fahrrad("R-106", "Rennrad", 20).Tagespreis = -5);
-p.Wirft<ArgumentException>("Negativer Preis im Konstruktor löst eine Ausnahme aus", () => new Fahrrad("R-107", "Rennrad", -1));
-p.Gleich("Alter Preis bleibt nach Ausnahme", 20.0, () => { var f = new Fahrrad("R-108", "Rennrad", 20); try { f.Tagespreis = -5; } catch (ArgumentException) { } return f.Tagespreis; });
+p.Gleich("Tagespreis 0 wird ignoriert", 20.0, () => { var f = new Fahrrad("R-106", "Rennrad", 20); f.Tagespreis = 0; return f.Tagespreis; });
+p.Gleich("Tagespreis -5 wird ignoriert", 20.0, () => { var f = new Fahrrad("R-106", "Rennrad", 20); f.Tagespreis = -5; return f.Tagespreis; });
+p.Gleich("Negativer Preis im Konstruktor: 15 €", 15.0, () => new Fahrrad("R-107", "Rennrad", -1).Tagespreis);
 `,
       hints: [
         "Arbeiten Sie die Vorgabe von oben nach unten ab: erst die Attribute (–, also private), dann die Konstruktoren, dann die Eigenschaften (+, also public).",
-        "Rahmennummer und Verliehen haben nur einen get-Block. Im set-Block von Tagespreis bricht throw new ArgumentException(\"…\"); die Zuweisung ab. Der zweite Konstruktor setzt tagespreis = 15.",
-        "Aufbau: public Fahrrad(string rahmennummer, string modell, double tagespreis) { this.rahmennummer = rahmennummer; Modell = modell; Tagespreis = tagespreis; verliehen = false; } – set von Tagespreis: if (value <= 0) { throw new ArgumentException(\"…\"); } tagespreis = value;",
+        "Rahmennummer und Verliehen haben nur einen get-Block. Im set-Block von Tagespreis wird value nur gespeichert, wenn er größer als 0 ist. Der zweite Konstruktor setzt tagespreis = 15.",
+        "Aufbau: public Fahrrad(string rahmennummer, string modell, double tagespreis) { this.rahmennummer = rahmennummer; Modell = modell; this.tagespreis = 15; Tagespreis = tagespreis; verliehen = false; } – set von Tagespreis: if (value > 0) { tagespreis = value; }",
       ],
     },
     {
@@ -439,10 +432,10 @@ p.Gleich("Alter Preis bleibt nach Ausnahme", 20.0, () => { var f = new Fahrrad("
         "Ergänzen Sie die Klasse `Fahrrad` (unten vorgegeben) um vier Methoden:\n\n" +
         "- `bool Ausleihen()` – ist das Rad schon verliehen, passiert nichts und die Methode gibt `false` zurück. Sonst wird es verliehen und die Methode gibt `true` zurück.\n" +
         "- `void Zurueckgeben()` – das Rad ist wieder frei.\n" +
-        "- `double Mietpreis(int tage)` – Tage × Tagespreis. **Ab 7 Tagen gibt es 10 % Rabatt.** Bei weniger als einem Tag wird eine `ArgumentException` ausgelöst.\n" +
+        "- `double Mietpreis(int tage)` – Tage × Tagespreis. **Ab 7 Tagen gibt es 10 % Rabatt.** Bei weniger als einem Tag ist der Preis 0.\n" +
         "- `string Info()` – z. B. `City-Bike (R-101): 12 € pro Tag, frei` bzw. `… verliehen`.",
       difficulty: "medium",
-      topics: ["Methoden", "Rückgabewert", "bool", "Rabatt berechnen", "throw"],
+      topics: ["Methoden", "Rückgabewert", "bool", "Rabatt berechnen"],
       givenCode: programFrame('Fahrrad rad = new Fahrrad("R-101", "City-Bike", 12);\n// Methoden hier ausprobieren', fahrradKopf + "\n    // Methoden\n\n" + ende),
       solutionCode: programFrame(
         'Fahrrad rad = new Fahrrad("R-101", "City-Bike", 12);\nConsole.WriteLine(rad.Ausleihen());\nConsole.WriteLine(rad.Info());\nConsole.WriteLine(rad.Mietpreis(7));',
@@ -452,7 +445,7 @@ p.Gleich("Alter Preis bleibt nach Ausnahme", 20.0, () => { var f = new Fahrrad("
         "Methoden bool Ausleihen(), void Zurueckgeben(), double Mietpreis(int), string Info()",
         "Ein verliehenes Rad kann nicht noch einmal ausgeliehen werden",
         "Ab 7 Tagen 10 % Rabatt",
-        "Weniger als 1 Tag löst ArgumentException aus",
+        "Weniger als 1 Tag kostet 0",
         "Info im Format „Modell (Rahmennummer): Preis € pro Tag, frei/verliehen“",
       ],
       harness: `
@@ -471,15 +464,15 @@ p.Gleich("Mietpreis 1 Tag", 12.0, () => new Fahrrad("R-1", "City-Bike", 12).Miet
 p.Gleich("Mietpreis 6 Tage (ohne Rabatt)", 72.0, () => new Fahrrad("R-1", "City-Bike", 12).Mietpreis(6));
 p.Gleich("Mietpreis 7 Tage (10 % Rabatt)", 75.6, () => new Fahrrad("R-1", "City-Bike", 12).Mietpreis(7));
 p.Gleich("Mietpreis 10 Tage mit 15 €", 135.0, () => new Fahrrad("R-2", "Trekkingrad").Mietpreis(10));
-p.Wirft<ArgumentException>("0 Tage löst eine Ausnahme aus", () => new Fahrrad("R-1", "City-Bike", 12).Mietpreis(0));
-p.Wirft<ArgumentException>("-3 Tage löst eine Ausnahme aus", () => new Fahrrad("R-1", "City-Bike", 12).Mietpreis(-3));
+p.Gleich("0 Tage kosten 0", 0.0, () => new Fahrrad("R-1", "City-Bike", 12).Mietpreis(0));
+p.Gleich("-3 Tage kosten 0", 0.0, () => new Fahrrad("R-1", "City-Bike", 12).Mietpreis(-3));
 p.Gleich("Info, frei", "City-Bike (R-101): 12 € pro Tag, frei", () => new Fahrrad("R-101", "City-Bike", 12).Info());
 p.Gleich("Info, verliehen", "Trekkingrad (R-102): 15 € pro Tag, verliehen", () => { var f = new Fahrrad("R-102", "Trekkingrad"); f.Ausleihen(); return f.Info(); });
 `,
       hints: [
         "Jede Methode liest oder ändert die Attribute des Objekts. Methoden mit Rückgabetyp (bool, double, string) müssen auf jedem Weg ein return haben.",
         "Ausleihen: zuerst prüfen, ob verliehen schon true ist – dann sofort return false;. Mietpreis: erst den Normalpreis ausrechnen, dann bei tage >= 7 mit 0.9 multiplizieren.",
-        "Aufbau Mietpreis: if (tage < 1) { throw new ArgumentException(\"…\"); } double preis = tage * tagespreis; if (tage >= 7) { preis = preis * 0.9; } return preis;",
+        "Aufbau Mietpreis: if (tage < 1) { return 0; } double preis = tage * tagespreis; if (tage >= 7) { preis = preis * 0.9; } return preis;",
       ],
     },
     {
@@ -636,18 +629,18 @@ p.Gleich("Nach Schliessen: falscher Code bleibt zu", false, () => { var s = new 
         "2. Leihen Sie das City-Bike zweimal hintereinander aus und geben Sie jeweils das Ergebnis von `Ausleihen()` aus. Danach die `Info()` des City-Bikes.\n" +
         "3. Berechnen Sie den Mietpreis des Trekkingrads für 10 Tage und geben Sie ihn aus.\n" +
         "4. Lena sammelt für diesen Betrag Bonuspunkte. Geben Sie ihren Punktestand aus.\n" +
-        "5. Versuchen Sie, den Tagespreis des City-Bikes auf -3 zu setzen. Fangen Sie die Ausnahme mit `try`/`catch` ab und geben Sie den unveränderten Preis aus.\n\n" +
+        "5. Versuchen Sie, den Tagespreis des City-Bikes auf -3 zu setzen, und geben Sie danach den (unveränderten) Preis aus.\n\n" +
         "Erwartete Ausgabe:\n\n" +
         "```\nTrue\nFalse\nCity-Bike (R-101): 12 € pro Tag, verliehen\nMiete für 10 Tage: 135 €\nLena hat 13 Bonuspunkte\nUngültiger Preis – bleibt bei 12 €\n```\n\n" +
         "Überlegen Sie vorher: Warum kostet das Trekkingrad 135 € und nicht 150 €?",
       difficulty: "medium",
-      topics: ["Objekte erzeugen", "Methoden aufrufen", "try-catch", "Überladung"],
+      topics: ["Objekte erzeugen", "Methoden aufrufen", "Eigenschaften", "Überladung"],
       givenCode: programFrame("// Hier den Verleihtag programmieren\n", fahrradKomplett + "\n\n" + kundeKlasse),
       solutionCode: programFrame(hauptprogramm, fahrradKomplett + "\n\n" + kundeKlasse),
       requirements: [
         "Zwei Fahrräder mit beiden Konstruktoren und eine Kundin erzeugt",
         "Werte über die Methoden berechnet, nicht fest eingetragen",
-        "Ausnahme mit try-catch abgefangen",
+        "Ungültiger Preis über die Eigenschaft versucht",
         "Sechs Ausgabezeilen wie vorgegeben",
       ],
       harness: `
@@ -677,15 +670,15 @@ p.Gleich("Zeile 6", "Ungültiger Preis – bleibt bei 12 €", () => zeilen.Elem
           message: "Berechnen Sie den Preis mit Mietpreis(10) und geben Sie ihn an PunkteSammeln weiter – nicht fest eintragen.",
         },
         {
-          title: "Ausnahme mit try-catch abgefangen",
-          pattern: /try\s*\{[\s\S]*\}\s*catch\s*\(\s*ArgumentException/,
-          message: "Setzen Sie den Preis in einem try-Block und fangen Sie die ArgumentException mit catch ab.",
+          title: "Ungültiger Preis über die Eigenschaft versucht",
+          pattern: /\.\s*Tagespreis\s*=\s*-\s*3\s*;/,
+          message: "Setzen Sie city.Tagespreis = -3; und geben Sie danach city.Tagespreis aus – die Eigenschaft ignoriert den ungültigen Wert.",
         },
       ],
       hints: [
         "Erst alle Objekte erzeugen, dann Schritt für Schritt die Methoden aufrufen und zwischendurch ausgeben. Rückgabewerte wie den Mietpreis speichern Sie in einer Variablen.",
-        "Console.WriteLine(city.Ausleihen()); gibt True bzw. False aus. Ohne try-catch würde das Programm bei Tagespreis = -3 abstürzen – im catch-Block geben Sie die Meldung aus.",
-        "Aufbau: Fahrrad city = new Fahrrad(\"R-101\", \"City-Bike\", 12); Fahrrad trekking = new Fahrrad(\"R-102\", \"Trekkingrad\"); Kunde lena = new Kunde(\"Lena\"); … double preis = trekking.Mietpreis(10); lena.PunkteSammeln(preis); … try { city.Tagespreis = -3; } catch (ArgumentException) { Console.WriteLine(…); }",
+        "Console.WriteLine(city.Ausleihen()); gibt True bzw. False aus. Bei Tagespreis = -3 ignoriert der set-Block den Wert – geben Sie danach city.Tagespreis aus.",
+        "Aufbau: Fahrrad city = new Fahrrad(\"R-101\", \"City-Bike\", 12); Fahrrad trekking = new Fahrrad(\"R-102\", \"Trekkingrad\"); Kunde lena = new Kunde(\"Lena\"); … double preis = trekking.Mietpreis(10); lena.PunkteSammeln(preis); … city.Tagespreis = -3; Console.WriteLine(\"Ungültiger Preis – bleibt bei \" + city.Tagespreis + \" €\");",
       ],
     },
   ]),

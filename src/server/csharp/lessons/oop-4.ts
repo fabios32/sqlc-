@@ -4,7 +4,7 @@ import { type CSharpLessonDefinition, defineCSharpTasks, programFrame } from "..
  * OOP 4 – Konstruktoren
  * Inhalte laut Unterricht: Konstruktor beim Erzeugen mit new, Parameter, Überladung,
  * versteckter Standardkonstruktor, schreibgeschützte Eigenschaften nur über den Konstruktor setzen,
- * Mehrdeutigkeiten mit this auflösen, ungültige Werte mit Ausnahmen verhindern.
+ * Mehrdeutigkeiten mit this auflösen, ungültige Werte im Konstruktor korrigieren.
  */
 export const oop4: CSharpLessonDefinition = {
   id: "oop-4",
@@ -21,13 +21,13 @@ export const oop4: CSharpLessonDefinition = {
         "- den privaten Attributen `bezeichnung` (string) und `plaetze` (int),\n" +
         "- einem Konstruktor `Raum(string bezeichnung, int plaetze)`, der beide Attribute setzt (verwenden Sie `this`),\n" +
         "- den schreibgeschützten Eigenschaften `Bezeichnung` und `Plaetze` (nur get).\n\n" +
-        "Ein Raum ohne Angaben (`new Raum()`) soll nicht möglich sein. Ist `plaetze` kleiner als 1, löst der Konstruktor eine `ArgumentOutOfRangeException` aus.",
+        "Ein Raum ohne Angaben (`new Raum()`) soll nicht möglich sein. Ist `plaetze` kleiner als 1, setzt der Konstruktor `plaetze` auf 1.",
       difficulty: "easy",
       topics: ["Konstruktor", "this", "schreibgeschützt"],
       solutionCode: programFrame(
         'Raum r = new Raum("A 1.12", 28);\nConsole.WriteLine(r.Bezeichnung + ": " + r.Plaetze + " Plätze");',
         "class Raum\n{\n    private string bezeichnung;\n    private int plaetze;\n\n" +
-          '    public Raum(string bezeichnung, int plaetze)\n    {\n        if (plaetze < 1)\n        {\n            throw new ArgumentOutOfRangeException(nameof(plaetze), "Ein Raum braucht mindestens einen Platz.");\n        }\n        this.bezeichnung = bezeichnung;\n        this.plaetze = plaetze;\n    }\n\n' +
+          '    public Raum(string bezeichnung, int plaetze)\n    {\n        this.bezeichnung = bezeichnung;\n        if (plaetze < 1)\n        {\n            this.plaetze = 1;\n        }\n        else\n        {\n            this.plaetze = plaetze;\n        }\n    }\n\n' +
           "    public string Bezeichnung\n    {\n        get { return bezeichnung; }\n    }\n\n    public int Plaetze\n    {\n        get { return plaetze; }\n    }\n}",
       ),
       requirements: [
@@ -35,7 +35,7 @@ export const oop4: CSharpLessonDefinition = {
         "Konstruktor Raum(string, int)",
         "Kein Konstruktor ohne Parameter",
         "Schreibgeschützte Eigenschaften Bezeichnung (string) und Plaetze (int)",
-        "Weniger als 1 Platz löst ArgumentOutOfRangeException aus",
+        "Weniger als 1 Platz wird auf 1 gesetzt",
       ],
       harness: `
 p.AttributePrivat("Raum");
@@ -46,13 +46,13 @@ p.Eigenschaft("Raum", "Plaetze", typeof(int), false);
 p.Gleich("Bezeichnung wird gesetzt", "B 0.04", () => new Raum("B 0.04", 32).Bezeichnung);
 p.Gleich("Plätze werden gesetzt", 32, () => new Raum("B 0.04", 32).Plaetze);
 p.Gleich("Ein Platz ist erlaubt", 1, () => new Raum("Büro", 1).Plaetze);
-p.Wirft<ArgumentOutOfRangeException>("0 Plätze lösen eine Ausnahme aus", () => new Raum("Abstellraum", 0));
-p.Wirft<ArgumentOutOfRangeException>("Negative Plätze lösen eine Ausnahme aus", () => new Raum("X", -10));
+p.Gleich("0 Plätze werden zu 1", 1, () => new Raum("Abstellraum", 0).Plaetze);
+p.Gleich("Negative Plätze werden zu 1", 1, () => new Raum("X", -10).Plaetze);
 `,
       hints: [
         "Ein Konstruktor heißt wie die Klasse und hat keinen Rückgabetyp. Sobald es einen Konstruktor mit Parametern gibt, ist new Raum() nicht mehr möglich.",
-        "Heißen Parameter und Attribut gleich, unterscheidet this.bezeichnung das Attribut vom Parameter bezeichnung. Die Prüfung gehört vor die Zuweisung.",
-        "Aufbau: public Raum(string bezeichnung, int plaetze) { if (plaetze < 1) { throw new ArgumentOutOfRangeException(…); } this.bezeichnung = bezeichnung; this.plaetze = plaetze; } und Eigenschaften nur mit get.",
+        "Heißen Parameter und Attribut gleich, unterscheidet this.bezeichnung das Attribut vom Parameter bezeichnung. Die Prüfung entscheidet, welcher Wert in this.plaetze landet.",
+        "Aufbau: public Raum(string bezeichnung, int plaetze) { this.bezeichnung = bezeichnung; if (plaetze < 1) { this.plaetze = 1; } else { this.plaetze = plaetze; } } und Eigenschaften nur mit get.",
       ],
     },
     {
@@ -62,14 +62,14 @@ p.Wirft<ArgumentOutOfRangeException>("Negative Plätze lösen eine Ausnahme aus"
         "Schreiben Sie eine Klasse `Quader` mit den privaten Attributen `laenge`, `breite` und `hoehe` (double) und zwei Konstruktoren:\n\n" +
         "- `Quader(double laenge, double breite, double hoehe)`\n" +
         "- `Quader(double kante)` – erzeugt einen Würfel, alle drei Maße sind gleich.\n\n" +
-        "Alle Maße müssen größer als 0 sein, sonst löst der Konstruktor eine `ArgumentOutOfRangeException` aus.\n\n" +
+        "Alle Maße müssen größer als 0 sein. Ein Maß von 0 oder weniger setzt der Konstruktor auf 1.\n\n" +
         "Ergänzen Sie die schreibgeschützten Eigenschaften `Laenge`, `Breite`, `Hoehe` sowie die berechneten Eigenschaften `Volumen` (l · b · h) und `Oberflaeche` (2 · (l·b + l·h + b·h)), alle vom Typ double.",
       difficulty: "medium",
-      topics: ["Konstruktor-Überladung", "berechnete Eigenschaft", "Ausnahmen"],
+      topics: ["Konstruktor-Überladung", "berechnete Eigenschaft", "Werte prüfen"],
       solutionCode: programFrame(
         'Quader q = new Quader(2, 3, 4);\nQuader w = new Quader(3);\nConsole.WriteLine("Quader: " + q.Volumen);\nConsole.WriteLine("Würfel: " + w.Volumen);',
         "class Quader\n{\n    private double laenge;\n    private double breite;\n    private double hoehe;\n\n" +
-          '    public Quader(double laenge, double breite, double hoehe)\n    {\n        if (laenge <= 0 || breite <= 0 || hoehe <= 0)\n        {\n            throw new ArgumentOutOfRangeException("Alle Maße müssen größer als 0 sein.");\n        }\n        this.laenge = laenge;\n        this.breite = breite;\n        this.hoehe = hoehe;\n    }\n\n' +
+          '    public Quader(double laenge, double breite, double hoehe)\n    {\n        if (laenge <= 0) { laenge = 1; }\n        if (breite <= 0) { breite = 1; }\n        if (hoehe <= 0) { hoehe = 1; }\n        this.laenge = laenge;\n        this.breite = breite;\n        this.hoehe = hoehe;\n    }\n\n' +
           "    public Quader(double kante) : this(kante, kante, kante)\n    {\n    }\n\n" +
           "    public double Laenge { get { return laenge; } }\n    public double Breite { get { return breite; } }\n    public double Hoehe { get { return hoehe; } }\n\n" +
           "    public double Volumen\n    {\n        get { return laenge * breite * hoehe; }\n    }\n\n" +
@@ -80,7 +80,7 @@ p.Wirft<ArgumentOutOfRangeException>("Negative Plätze lösen eine Ausnahme aus"
         "Konstruktoren Quader(double, double, double) und Quader(double)",
         "Kein Konstruktor ohne Parameter",
         "Schreibgeschützte Eigenschaften Laenge, Breite, Hoehe, Volumen, Oberflaeche (double)",
-        "Maße ≤ 0 lösen ArgumentOutOfRangeException aus (bei beiden Konstruktoren)",
+        "Maße ≤ 0 werden auf 1 gesetzt (bei beiden Konstruktoren)",
       ],
       harness: `
 p.AttributePrivat("Quader");
@@ -95,16 +95,16 @@ p.Gleich("Oberfläche 2 · 3 · 4", 52.0, () => new Quader(2, 3, 4).Oberflaeche)
 p.Gleich("Würfel: alle Kanten gleich", "1,5|1,5|1,5", () => { var w = new Quader(1.5); return w.Laenge + "|" + w.Breite + "|" + w.Hoehe; });
 p.Gleich("Würfel: Volumen", 27.0, () => new Quader(3).Volumen);
 p.Gleich("Würfel: Oberfläche", 54.0, () => new Quader(3).Oberflaeche);
-p.Wirft<ArgumentOutOfRangeException>("Länge 0 löst eine Ausnahme aus", () => new Quader(0, 2, 3));
-p.Wirft<ArgumentOutOfRangeException>("Negative Breite löst eine Ausnahme aus", () => new Quader(1, -2, 3));
-p.Wirft<ArgumentOutOfRangeException>("Höhe 0 löst eine Ausnahme aus", () => new Quader(1, 2, 0));
-p.Wirft<ArgumentOutOfRangeException>("Würfel mit Kante 0 löst eine Ausnahme aus", () => new Quader(0));
+p.Gleich("Länge 0 wird zu 1", 1.0, () => new Quader(0, 2, 3).Laenge);
+p.Gleich("Negative Breite wird zu 1", 1.0, () => new Quader(1, -2, 3).Breite);
+p.Gleich("Höhe 0 wird zu 1", 1.0, () => new Quader(1, 2, 0).Hoehe);
+p.Gleich("Würfel mit Kante 0 wird 1 · 1 · 1", 1.0, () => new Quader(0).Volumen);
 p.KeinAttribut("Quader", "volumen", "Das Volumen wird aus den Maßen berechnet.");
 `,
       hints: [
         "Zwei Konstruktoren mit unterschiedlichen Parametern heißen Überladung. Der Würfel ist ein Quader mit drei gleichen Maßen.",
         "Der Würfel-Konstruktor kann den anderen Konstruktor mit : this(kante, kante, kante) aufrufen – dann steht die Prüfung nur an einer Stelle.",
-        "Aufbau: public Quader(double laenge, double breite, double hoehe) { if (… <= 0 || …) throw …; this.laenge = laenge; … } public Quader(double kante) : this(kante, kante, kante) { }",
+        "Aufbau: public Quader(double laenge, double breite, double hoehe) { if (laenge <= 0) { laenge = 1; } … this.laenge = laenge; … } public Quader(double kante) : this(kante, kante, kante) { }",
       ],
     },
     {
@@ -152,15 +152,15 @@ p.Gleich("Ein Parameter: Art unbekannt", "unbekannt", () => new Haustier("Hoppel
       description:
         "Ein Kino verkauft Eintrittskarten. Schreiben Sie eine Klasse `Ticket` mit den privaten Attributen `kategorie` (string) und `preis` (double) und den schreibgeschützten Eigenschaften `Kategorie` und `Preis`.\n\n" +
         "Es gibt zwei Konstruktoren:\n\n" +
-        "- `Ticket(string kategorie)` mit festen Preisen: `\"Kind\"` → 5.50, `\"Erwachsener\"` → 9.00, `\"Senior\"` → 7.00. Jede andere Kategorie löst eine `ArgumentException` aus.\n" +
-        "- `Ticket(double preis)` für Sonderpreise: Die Kategorie ist dann `\"Sonderpreis\"`. Ein negativer Preis löst eine `ArgumentOutOfRangeException` aus; 0 ist erlaubt (Freikarte).",
+        "- `Ticket(string kategorie)` mit festen Preisen: `\"Kind\"` → 5.50, `\"Erwachsener\"` → 9.00, `\"Senior\"` → 7.00. Jede andere Kategorie wird als `\"Erwachsener\"` (9.00) gespeichert.\n" +
+        "- `Ticket(double preis)` für Sonderpreise: Die Kategorie ist dann `\"Sonderpreis\"`. Ein negativer Preis wird auf 0 gesetzt (Freikarte).",
       difficulty: "hard",
-      topics: ["Konstruktor-Überladung", "switch / if", "ArgumentException"],
+      topics: ["Konstruktor-Überladung", "if / else if", "Werte prüfen"],
       solutionCode: programFrame(
         'Ticket t1 = new Ticket("Kind");\nTicket t2 = new Ticket(4.0);\nConsole.WriteLine(t1.Kategorie + ": " + t1.Preis);\nConsole.WriteLine(t2.Kategorie + ": " + t2.Preis);',
         "class Ticket\n{\n    private string kategorie;\n    private double preis;\n\n" +
-          '    public Ticket(string kategorie)\n    {\n        if (kategorie == "Kind")\n        {\n            preis = 5.50;\n        }\n        else if (kategorie == "Erwachsener")\n        {\n            preis = 9.00;\n        }\n        else if (kategorie == "Senior")\n        {\n            preis = 7.00;\n        }\n        else\n        {\n            throw new ArgumentException("Unbekannte Kategorie: " + kategorie);\n        }\n        this.kategorie = kategorie;\n    }\n\n' +
-          '    public Ticket(double preis)\n    {\n        if (preis < 0)\n        {\n            throw new ArgumentOutOfRangeException(nameof(preis), "Der Preis darf nicht negativ sein.");\n        }\n        this.preis = preis;\n        kategorie = "Sonderpreis";\n    }\n\n' +
+          '    public Ticket(string kategorie)\n    {\n        if (kategorie == "Kind")\n        {\n            preis = 5.50;\n        }\n        else if (kategorie == "Erwachsener")\n        {\n            preis = 9.00;\n        }\n        else if (kategorie == "Senior")\n        {\n            preis = 7.00;\n        }\n        else\n        {\n            preis = 9.00;\n            kategorie = "Erwachsener";\n        }\n        this.kategorie = kategorie;\n    }\n\n' +
+          '    public Ticket(double preis)\n    {\n        if (preis < 0)\n        {\n            this.preis = 0;\n        }\n        else\n        {\n            this.preis = preis;\n        }\n        kategorie = "Sonderpreis";\n    }\n\n' +
           "    public string Kategorie\n    {\n        get { return kategorie; }\n    }\n\n    public double Preis\n    {\n        get { return preis; }\n    }\n}",
       ),
       requirements: [
@@ -168,7 +168,7 @@ p.Gleich("Ein Parameter: Art unbekannt", "unbekannt", () => new Haustier("Hoppel
         "Konstruktoren Ticket(string) und Ticket(double), kein Konstruktor ohne Parameter",
         "Schreibgeschützte Eigenschaften Kategorie (string) und Preis (double)",
         "Feste Preise für Kind, Erwachsener, Senior",
-        "Unbekannte Kategorie → ArgumentException, negativer Preis → ArgumentOutOfRangeException",
+        "Unbekannte Kategorie → Erwachsener (9.00), negativer Preis → 0",
       ],
       harness: `
 p.AttributePrivat("Ticket");
@@ -181,17 +181,18 @@ p.Gleich("Kind kostet 5,50", 5.50, () => new Ticket("Kind").Preis);
 p.Gleich("Erwachsener kostet 9,00", 9.00, () => new Ticket("Erwachsener").Preis);
 p.Gleich("Senior kostet 7,00", 7.00, () => new Ticket("Senior").Preis);
 p.Gleich("Kategorie wird gespeichert", "Senior", () => new Ticket("Senior").Kategorie);
-p.Wirft<ArgumentException>("Unbekannte Kategorie löst eine Ausnahme aus", () => new Ticket("Student"));
-p.Wirft<ArgumentException>("Kleinschreibung zählt als unbekannt", () => new Ticket("kind"));
+p.Gleich("Unbekannte Kategorie wird Erwachsener", "Erwachsener", () => new Ticket("Student").Kategorie);
+p.Gleich("Unbekannte Kategorie kostet 9,00", 9.00, () => new Ticket("Student").Preis);
+p.Gleich("Kleinschreibung zählt als unbekannt", 9.00, () => new Ticket("kind").Preis);
 p.Gleich("Sonderpreis: Preis", 3.75, () => new Ticket(3.75).Preis);
 p.Gleich("Sonderpreis: Kategorie", "Sonderpreis", () => new Ticket(3.75).Kategorie);
 p.Gleich("Freikarte (0) ist erlaubt", 0.0, () => new Ticket(0.0).Preis);
-p.Wirft<ArgumentOutOfRangeException>("Negativer Preis löst ArgumentOutOfRangeException aus", () => new Ticket(-1.0));
+p.Gleich("Negativer Preis wird zu 0", 0.0, () => new Ticket(-1.0).Preis);
 `,
       hints: [
         "Welcher Konstruktor aufgerufen wird, entscheidet der Datentyp des Arguments: new Ticket(\"Kind\") oder new Ticket(4.0).",
-        "Im string-Konstruktor hilft eine if-else-Kette (oder switch). Im else-Zweig steht throw new ArgumentException(…). Beachten Sie: ArgumentOutOfRangeException ist ein Sonderfall von ArgumentException.",
-        "Aufbau: public Ticket(string kategorie) { if (kategorie == \"Kind\") { preis = 5.50; } else if … else { throw new ArgumentException(…); } this.kategorie = kategorie; } und public Ticket(double preis) { if (preis < 0) throw …; this.preis = preis; kategorie = \"Sonderpreis\"; }",
+        "Im string-Konstruktor hilft eine if-else-Kette (oder switch). Im else-Zweig landen alle unbekannten Kategorien: Dort Preis 9.00 und Kategorie \"Erwachsener\" setzen.",
+        "Aufbau: public Ticket(string kategorie) { if (kategorie == \"Kind\") { preis = 5.50; } else if … else { preis = 9.00; kategorie = \"Erwachsener\"; } this.kategorie = kategorie; } und public Ticket(double preis) { if (preis < 0) { this.preis = 0; } else { this.preis = preis; } kategorie = \"Sonderpreis\"; }",
       ],
     },
   ]),

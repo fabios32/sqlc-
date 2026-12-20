@@ -4,6 +4,35 @@
  */
 import type { Difficulty } from "./types";
 
+/** Lesekarte im Prüfungs-Sprint. */
+export interface SprintCard {
+  kind: "read" | "tip" | "trap";
+  title: string;
+  /** Text wie in Aufgaben (Absätze, Listen, `Code`, ```Codeblöcke```). */
+  md: string;
+}
+
+/** Aussagenpaar im NumProg-Format: 0 keine, 1 nur A, 2 nur B, 3 beide richtig. */
+export interface SprintPair {
+  a: string;
+  b: string;
+  answer: 0 | 1 | 2 | 3;
+  why: string;
+}
+
+/** Zusätzliche Inhalte einer Sprint-Aufgabe (Level). */
+export interface SprintStep {
+  minutes: number;
+  cards: SprintCard[];
+  quiz: SprintPair[];
+  /** Der Editor startet mit dem eigenen Code eines früheren Levels. */
+  continues?: boolean;
+  /** Level, dessen Code übernommen wird (Standard: das vorherige). */
+  continueFrom?: number;
+  /** Der Editor startet mit dem vorgegebenen Code (z. B. Fehlersuche). */
+  startWithGiven?: boolean;
+}
+
 export interface PublicCSharpTask {
   id: string;
   lessonId: string;
@@ -19,6 +48,8 @@ export interface PublicCSharpTask {
   hintCount: number;
   /** Dateien, die die Aufgabe verlangt (außer Program.cs), z. B. ["Konto.cs"]. */
   files?: string[];
+  /** Nur im Prüfungs-Sprint. */
+  sprint?: SprintStep;
 }
 
 export interface PublicCSharpLesson {
@@ -27,6 +58,8 @@ export interface PublicCSharpLesson {
   label: string;
   title: string;
   subtitle: string;
+  /** „sprint“: eigene Darstellung mit Levels (Lesen, Mini-Boss, Coden). */
+  mode?: "sprint";
   tasks: PublicCSharpTask[];
 }
 

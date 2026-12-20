@@ -23,7 +23,7 @@ function variant(taskId: string, from: string | RegExp, to: string): string {
 
 describe("Aufbau der C#-Lektionen", () => {
   test("Lektionen OOP 1, 3, 4, 5, 6, Dateien und Probearbeit mit fortlaufenden Aufgaben", () => {
-    expect(csharpLessons.map((l) => l.label)).toEqual(["OOP 1", "OOP 3", "OOP 4", "OOP 5", "OOP 6", "Dateien", "Probe"]);
+    expect(csharpLessons.map((l) => l.label)).toEqual(["OOP 1", "OOP 3", "OOP 4", "OOP 5", "OOP 6", "Dateien", "Probe", "Sprint"]);
     for (const l of csharpLessons) {
       expect(l.tasks.length).toBeGreaterThanOrEqual(4);
       expect(l.tasks.map((t) => t.order)).toEqual(l.tasks.map((_, i) => i + 1));
@@ -99,6 +99,14 @@ describe("typische Fehler werden erkannt", () => {
     ["probe-task-4", "rad.Tagespreis < guenstigstes.Tagespreis", "rad.Tagespreis <= guenstigstes.Tagespreis"],
     ["probe-task-4", "if (!rad.Verliehen)", "if (rad.Verliehen)"],
     ["probe-task-5", "offen = false;\n    }\n}", "offen = true;\n    }\n}"],
+    ["sprint-task-1", "private int level;", "public int level;"],
+    ["sprint-task-2", 'name = "Namenlos";', "name = value;"],
+    ["sprint-task-3", /if \(value < 1\)\s*\{\s*throw new ArgumentOutOfRangeException\("MaxLebenspunkte", "Mindestens 1 Lebenspunkt."\);\s*\}/, ""],
+    ["sprint-task-4", "this.maxLebenspunkte = 50;", "this.maxLebenspunkte = maxLebenspunkte;"],
+    ["sprint-task-5", "if (punkte > 0 && !IstBesiegt())", "if (punkte > 0)"],
+    ["sprint-task-6", "heilpunkte = 0;\n        }\n    }\n}", "\n        }\n    }\n}"],
+    ["sprint-task-7", "this.gold = gold;", "gold = gold;"],
+    ["sprint-task-8", "if (figur.IstBesiegt())", "if (figur.Lebenspunkte < 10)"],
   ];
   for (const [id, from, to] of cases) {
     test(`${id}: ${String(from)} → ${to}`, async () => {

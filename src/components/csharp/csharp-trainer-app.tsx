@@ -35,6 +35,7 @@ import { CSharpOutput, type CSharpRunState, ProblemList } from "./csharp-output"
 import { FileTabs } from "./file-tabs";
 import { GivenCode } from "./given-code";
 import { RichText } from "./rich-text";
+import { SprintPanel } from "./sprint-panel";
 import { RowResizer, useStoredHeight } from "@/components/layout/row-resizer";
 
 export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] }) {
@@ -65,9 +66,23 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
   const task = allTasks.find((t) => t.id === activeId) ?? allTasks[0];
   const lesson = lessons.find((l) => l.id === task.lessonId)!;
   const taskProgress = getTaskProgress(progress, task.id);
-  // Ohne eigenen Entwurf startet der Editor mit dem Grundgerüst (using System; Program; Main).
+  const isSprint = lesson.mode === "sprint" && !!task.sprint;
+  /**
+   * Startinhalt ohne eigenen Entwurf: das Grundgerüst (using System; Program; Main). Im Sprint stattdessen
+   * der vorgegebene Code (Fehlersuche) oder der eigene Code eines früheren Levels.
+   */
+  const startCode = (() => {
+    const sp = task.sprint;
+    if (sp?.startWithGiven && task.givenCode) return task.givenCode;
+    if (sp?.continues) {
+      const from = lesson.tasks.find((t) => t.order === (sp.continueFrom ?? task.order - 1));
+      const prev = from && (drafts[from.id] ?? getTaskProgress(progress, from.id).lastSql);
+      if (prev && prev.trim()) return prev;
+    }
+    return CSHARP_TEMPLATE;
+  })();
   const saved = drafts[task.id] ?? taskProgress.lastSql;
-  const code = saved && saved.trim() ? saved : CSHARP_TEMPLATE;
+  const code = saved && saved.trim() ? saved : startCode;
   const files = useMemo(() => parseFiles(code), [code]);
   const activeFile = files.some((f) => f.name === activeFiles[task.id])
     ? activeFiles[task.id]
@@ -353,6 +368,40 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
     />
   );
 
+  const taskPanelEl = (
+    <TaskPanel
+      key={task.id}
+      lessonLabel={isSprint ? "Prüfungs-Sprint" : `${lesson.label} · ${lesson.title}`}
+      lessonTaskCount={lesson.tasks.length}
+      task={task}
+      taskProgress={taskProgress}
+      hintTitles={csharpHintTitles}
+      fetchHint={csharpApi.hint}
+      fetchSolution={csharpApi.solution}
+      solutionNote="Andere Lösungswege sind ebenfalls richtig, solange alle Prüfungen bestanden werden."
+      onHint={(level, text) => actions.revealHint(task.id, level, text)}
+      onSolutionViewed={() => actions.viewSolution(task.id)}
+      onInsertSolution={setEditorText}
+    >
+      <RichText text={task.description} />
+      {task.givenCode && !task.sprint?.startWithGiven && <GivenCode code={task.givenCode} onInsert={setEditorText} />}
+      <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+        <p className="flex items-center gap-1.5 font-medium">
+          <ListChecks className="size-4" aria-hidden /> Das wird geprüft
+        </p>
+        <ul className="mt-1.5 ml-5 list-disc space-y-0.5">
+          {task.requirements.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Die Prüfung verwendet eigene Testwerte. Namen von Klassen, Eigenschaften und Methoden müssen genau wie in
+          der Aufgabe geschrieben sein.
+        </p>
+      </div>
+    </TaskPanel>
+  );
+
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <a
@@ -400,46 +449,31 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
           )}
         >
           <div className="border-b p-4 xl:overflow-y-auto xl:border-r xl:border-b-0">
-            {CSHARP_THEORY[lesson.id] && (
-              <Button variant="ghost" size="sm" className="-mt-1 mb-2 -ml-2" onClick={() => selectTask(theoryIdOf(lesson.id))}>
-                <BookOpen aria-hidden /> Erklärung zu {lesson.label}
-              </Button>
-            )}
-            <TaskPanel
-              key={task.id}
-              lessonLabel={`${lesson.label} · ${lesson.title}`}
-              lessonTaskCount={lesson.tasks.length}
-              task={task}
-              taskProgress={taskProgress}
-              hintTitles={csharpHintTitles}
-              fetchHint={csharpApi.hint}
-              fetchSolution={csharpApi.solution}
-              solutionNote="Andere Lösungswege sind ebenfalls richtig, solange alle Prüfungen bestanden werden."
-              onHint={(level, text) => actions.revealHint(task.id, level, text)}
-              onSolutionViewed={() => actions.viewSolution(task.id)}
-              onInsertSolution={setEditorText}
-            >
-              <RichText text={task.description} />
-              {task.givenCode && <GivenCode code={task.givenCode} onInsert={setEditorText} />}
-              <div className="rounded-lg border bg-muted/30 p-3 text-sm">
-                <p className="flex items-center gap-1.5 font-medium">
-                  <ListChecks className="size-4" aria-hidden /> Das wird geprüft
-                </p>
-                <ul className="mt-1.5 ml-5 list-disc space-y-0.5">
-                  {task.requirements.map((r) => (
-                    <li key={r}>{r}</li>
-                  ))}
-                </ul>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Die Prüfung verwendet eigene Testwerte. Namen von Klassen, Eigenschaften und Methoden müssen genau wie in
-                  der Aufgabe geschrieben sein.
-                </p>
-              </div>
-            </TaskPanel>
-            {taskProgress.status === "solved" && nextTask && (
-              <Button className="mt-4" variant="outline" size="sm" onClick={() => selectTask(nextTask.id)}>
-                Weiter zur nächsten Aufgabe: {nextTask.title}
-              </Button>
+            {isSprint ? (
+              <SprintPanel
+                lesson={lesson}
+                task={task}
+                progress={progress}
+                onSelect={selectTask}
+                onOpenTheory={() => selectTask(theoryIdOf(lesson.id))}
+                fetchSolution={csharpApi.solution}
+                onInsert={setEditorText}
+                taskPanel={taskPanelEl}
+              />
+            ) : (
+              <>
+                {CSHARP_THEORY[lesson.id] && (
+                  <Button variant="ghost" size="sm" className="-mt-1 mb-2 -ml-2" onClick={() => selectTask(theoryIdOf(lesson.id))}>
+                    <BookOpen aria-hidden /> Erklärung zu {lesson.label}
+                  </Button>
+                )}
+                {taskPanelEl}
+                {taskProgress.status === "solved" && nextTask && (
+                  <Button className="mt-4" variant="outline" size="sm" onClick={() => selectTask(nextTask.id)}>
+                    Weiter zur nächsten Aufgabe: {nextTask.title}
+                  </Button>
+                )}
+              </>
             )}
           </div>
 
@@ -464,10 +498,14 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
                   variant="ghost"
                   onClick={() => {
                     if (files.length > 1 && !window.confirm("Alle Dateien löschen und mit dem Grundgerüst neu beginnen?")) return;
-                    setEditorText(CSHARP_TEMPLATE);
+                    setEditorText(isSprint ? startCode : CSHARP_TEMPLATE);
                   }}
                   disabled={busy}
-                  title="Editor auf das Grundgerüst zurücksetzen (rückgängig mit Strg+Z)"
+                  title={
+                    isSprint
+                      ? "Editor auf den Startstand dieses Levels zurücksetzen (rückgängig mit Strg+Z)"
+                      : "Editor auf das Grundgerüst zurücksetzen (rückgängig mit Strg+Z)"
+                  }
                 >
                   <RotateCcw aria-hidden /> Zurücksetzen
                 </Button>
@@ -587,7 +625,9 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
               Zeile {cursor.line}, Spalte {cursor.column}
             </span>
             <span className="hidden sm:inline">
-              {theoryLesson ? `${theoryLesson.label} · Erklärung` : `${lessonLabelShort} · Aufgabe ${task.order}/${lesson.tasks.length}`}
+              {theoryLesson
+                ? `${theoryLesson.label} · Erklärung`
+                : `${lessonLabelShort} · ${isSprint ? "Level" : "Aufgabe"} ${task.order}/${lesson.tasks.length}`}
             </span>
           </>
         }

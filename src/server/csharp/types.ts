@@ -1,3 +1,4 @@
+import type { SprintStep } from "@/lib/csharp-types";
 import type { Difficulty } from "@/lib/types";
 
 /**
@@ -47,6 +48,8 @@ export interface CSharpTaskDefinition {
   files?: FileCheck[];
   /** 1. allgemeiner Hinweis, 2. benötigte Bausteine, 3. Aufbau des Codes. */
   hints: [string, string, string];
+  /** Nur im Prüfungs-Sprint: Lesekarten, Mini-Boss und Startcode. */
+  sprint?: SprintStep;
 }
 
 export interface CSharpLessonDefinition {
@@ -56,6 +59,7 @@ export interface CSharpLessonDefinition {
   label: string;
   title: string;
   subtitle: string;
+  mode?: "sprint";
   tasks: CSharpTaskDefinition[];
 }
 

@@ -569,4 +569,30 @@ Mit \`<\` bleibt bei Gleichstand das **erste** Element. Vorher prüfen, ob die L
 - Werte im Hauptprogramm **nicht fest eintippen**, sondern über die Methoden berechnen.`,
     },
   ],
+  sprint: [
+    {
+      kind: "idea",
+      title: "So läuft der Sprint",
+      md: `Der Sprint bringt dich in **8 kurzen Leveln** durch alles aus OOP 1–6 – am Ende steht die komplette **Spielfigur** aus dem Unterricht.
+
+Jedes Level hat drei Schritte:
+
+- **Lesen** – ein paar kurze Karten, nur das Wichtigste
+- **Mini-Boss** – Aussagenpaare wie in der Arbeit (0, 1, 2 oder 3)
+- **Coden** – du baust im Editor weiter, ab Level 2 an **deinem eigenen Code**`,
+    },
+    {
+      kind: "rule",
+      title: "Damit du dranbleibst",
+      md: `- Handy weg, Timer an: Neben jedem Level steht, wie lange es ungefähr dauert.
+- Nach Level 3 und Level 6: **10 Minuten Pause**.
+- Erst selbst versuchen, dann Hinweise. Die Musterlösung ist der letzte Ausweg.`,
+    },
+    {
+      kind: "pitfall",
+      title: "Wenn du hängst",
+      md: `- Rote Unterstreichung? Maus drauf – da steht, was fehlt.
+- Ein Level übersprungen? Im nächsten Level kannst du den **Musterstand** laden und weitermachen.`,
+    },
+  ],
 };

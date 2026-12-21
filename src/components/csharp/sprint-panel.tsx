@@ -354,7 +354,7 @@ function QuizPair({ n, pair, answer, onAnswer }: { n: number; pair: SprintPair; 
 }
 
 /** Kurzer Text mit `Code`-Stellen. */
-function InlineCode({ text }: { text: string }) {
+export function InlineCode({ text }: { text: string }) {
   return (
     <>
       {text.split(/(`[^`]+`)/g).map((part, i) =>

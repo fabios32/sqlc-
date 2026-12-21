@@ -41,6 +41,8 @@ export function toPublicCSharpTask(t: CSharpTaskDefinition): PublicCSharpTask {
     hintCount: t.hints.length,
     files: t.files?.map((f) => f.name).filter((n, i, all) => n !== "Program.cs" && all.indexOf(n) === i),
     sprint: t.sprint,
+    points: t.points,
+    examTopic: t.examTopic,
   };
 }
 
@@ -52,6 +54,7 @@ export function getPublicCSharpLessons(): PublicCSharpLesson[] {
     title: l.title,
     subtitle: l.subtitle,
     mode: l.mode,
+    exam: l.exam,
     tasks: l.tasks.map(toPublicCSharpTask),
   }));
 }

@@ -1,4 +1,4 @@
-import type { SprintStep } from "@/lib/csharp-types";
+import type { ExamInfo, SprintStep } from "@/lib/csharp-types";
 import type { Difficulty } from "@/lib/types";
 
 /**
@@ -50,6 +50,9 @@ export interface CSharpTaskDefinition {
   hints: [string, string, string];
   /** Nur im Prüfungs-Sprint: Lesekarten, Mini-Boss und Startcode. */
   sprint?: SprintStep;
+  /** Nur in der Probeklausur: Punkte und Thema der Aufgabe. */
+  points?: number;
+  examTopic?: string;
 }
 
 export interface CSharpLessonDefinition {
@@ -59,7 +62,8 @@ export interface CSharpLessonDefinition {
   label: string;
   title: string;
   subtitle: string;
-  mode?: "sprint";
+  mode?: "sprint" | "exam";
+  exam?: ExamInfo;
   tasks: CSharpTaskDefinition[];
 }
 

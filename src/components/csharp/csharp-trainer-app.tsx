@@ -35,6 +35,7 @@ import { CSharpOutput, type CSharpRunState, ProblemList } from "./csharp-output"
 import { FileTabs } from "./file-tabs";
 import { GivenCode } from "./given-code";
 import { RichText } from "./rich-text";
+import { ExamPanel } from "./exam-panel";
 import { SprintPanel } from "./sprint-panel";
 import { RowResizer, useStoredHeight } from "@/components/layout/row-resizer";
 
@@ -67,6 +68,7 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
   const lesson = lessons.find((l) => l.id === task.lessonId)!;
   const taskProgress = getTaskProgress(progress, task.id);
   const isSprint = lesson.mode === "sprint" && !!task.sprint;
+  const isExam = lesson.mode === "exam" && !!lesson.exam;
   /**
    * Startinhalt ohne eigenen Entwurf: das Grundgerüst (using System; Program; Main). Im Sprint stattdessen
    * der vorgegebene Code (Fehlersuche) oder der eigene Code eines früheren Levels.
@@ -449,7 +451,16 @@ export function CSharpTrainerApp({ lessons }: { lessons: PublicCSharpLesson[] })
           )}
         >
           <div className="border-b p-4 xl:overflow-y-auto xl:border-r xl:border-b-0">
-            {isSprint ? (
+            {isExam ? (
+              <ExamPanel
+                lesson={lesson}
+                task={task}
+                progress={progress}
+                onSelect={selectTask}
+                onOpenTheory={() => selectTask(theoryIdOf(lesson.id))}
+                taskPanel={taskPanelEl}
+              />
+            ) : isSprint ? (
               <SprintPanel
                 lesson={lesson}
                 task={task}

@@ -20,6 +20,13 @@ export interface SprintPair {
   why: string;
 }
 
+/** Probeklausur: Zeit, Teil A (Aussagenpaare) und Punkte je Paar. */
+export interface ExamInfo {
+  minutes: number;
+  pairPoints: number;
+  pairs: SprintPair[];
+}
+
 /** Zusätzliche Inhalte einer Sprint-Aufgabe (Level). */
 export interface SprintStep {
   minutes: number;
@@ -50,6 +57,9 @@ export interface PublicCSharpTask {
   files?: string[];
   /** Nur im Prüfungs-Sprint. */
   sprint?: SprintStep;
+  /** Nur in der Probeklausur: Punkte und Thema der Aufgabe. */
+  points?: number;
+  examTopic?: string;
 }
 
 export interface PublicCSharpLesson {
@@ -59,7 +69,9 @@ export interface PublicCSharpLesson {
   title: string;
   subtitle: string;
   /** „sprint“: eigene Darstellung mit Levels (Lesen, Mini-Boss, Coden). */
-  mode?: "sprint";
+  mode?: "sprint" | "exam";
+  /** Nur in der Probeklausur. */
+  exam?: ExamInfo;
   tasks: PublicCSharpTask[];
 }
 

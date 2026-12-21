@@ -523,17 +523,20 @@ Ausgabe: \`Bello sagt: Wuff!\``,
   probe: [
     {
       kind: "idea",
-      title: "So läuft die Probearbeit",
-      md: `Die Probearbeit fragt alles aus OOP 1–6 an einem durchgehenden Beispiel ab: einem **Fahrradverleih**. Die Aufgaben bauen aufeinander auf – wie in einer echten Klassenarbeit.
+      title: "So läuft die Probeklausur",
+      md: `Die Probeklausur ist wie die echte Arbeit aufgebaut: **90 Minuten, 100 Punkte**, jedes Thema kommt einmal dran. Starten Sie oben den Timer und arbeiten Sie ohne Hinweise und ohne Musterlösung.
 
-- **Klasse nach Vorgabe** umsetzen (UML: \`-\` heißt private, \`+\` heißt public)
-- **Methoden** mit Rückgabewert und Regeln (Rabatt, Grenzen)
-- eine **eigene Klasse** mit zwei Konstruktoren
-- eine **Liste von Objekten** durchlaufen (zählen, Minimum suchen)
-- **Fehler finden** und begründen
-- ein **Hauptprogramm** schreiben, das genau eine vorgegebene Ausgabe erzeugt
+- **A** · 12 Aussagenpaare (0/1/2/3), NumProg zu allen Themen – 24 P
+- **B1** · Klasse Fahrrad nach UML-Vorgabe (OOP 1 · 3 · 6) – 20 P
+- **B2** · Methoden: Ausleihen, Mietpreis, Info (OOP 5) – 16 P
+- **B3** · Klasse Kunde mit zwei Konstruktoren (OOP 4) – 14 P
+- **B4** · Fuhrpark als Liste von Objekten (OOP 1) – 10 P
+- **B5** · Fehler finden: Fahrradschloss (OOP 3 · 4) – 8 P
+- **B6** · Hauptprogramm mit fester Ausgabe (OOP 1 · 5) – 8 P
 
-Versuchen Sie es erst ohne Hinweise – auch in der Arbeit gibt es keine.`,
+**Zeitplan:** 1 Punkt ≈ 1 Minute. Fangen Sie mit Teil A an (ca. 15 Minuten), dann B1 bis B6. Bleiben Sie nicht an einer Aufgabe hängen – lieber erst die nächste machen und später zurückkommen.
+
+**Bewertung:** Eine gelöste Aufgabe gibt die vollen Punkte, mit Musterlösung 0 Punkte. Notenschlüssel: ab 92 P eine 1, ab 81 eine 2, ab 67 eine 3, ab 50 eine 4, ab 30 eine 5.`,
     },
     {
       kind: "rule",

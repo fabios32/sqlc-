@@ -1,10 +1,28 @@
+import type { SprintPair } from "@/lib/csharp-types";
 import { type CSharpLessonDefinition, defineCSharpTasks, programFrame } from "../types";
 
 /**
- * Probearbeit – eigene Klassenarbeits-Aufgaben rund um einen Fahrradverleih. Sie kombinieren alles aus
+ * Probeklausur – 90 Minuten, Teil A (Aussagenpaare) und Teil B (Code), eigene Aufgaben rund um einen Fahrradverleih. Sie kombinieren alles aus
  * OOP 1–6: private Attribute, Eigenschaften mit Prüfung, überladene Konstruktoren mit this,
  * Methoden mit Rückgabewert, Listen von Objekten, Fehlersuche und ein Hauptprogramm mit fester Ausgabe.
  */
+
+// ---------------------------------------------------------------- Teil A: Aussagenpaare (NumProg)
+
+const teilA: SprintPair[] = [
+  { a: "Eine Klasse ist der Bauplan, ein Objekt ein konkretes Exemplar dieser Klasse.", b: "Von einer Klasse kann man nur ein einziges Objekt erzeugen.", answer: 1, why: "Aus einem Bauplan kann man beliebig viele Objekte mit `new` erzeugen." },
+  { a: "Objekte werden mit dem Schlüsselwort `new` erzeugt.", b: "Jedes Objekt hat seine eigenen Attributwerte.", answer: 3, why: "Zwei Fahrräder haben z. B. verschiedene Rahmennummern." },
+  { a: "Private Attribute kann man von außerhalb der Klasse direkt ändern.", b: "Datenkapselung heißt: Attribute sind private, der Zugriff läuft über Eigenschaften oder Methoden.", answer: 2, why: "`private` heißt gerade: nur innerhalb der Klasse erreichbar." },
+  { a: "Im get-Block steht der neue Wert in `value`.", b: "Eine Eigenschaft ohne set-Block ist von außen nur lesbar.", answer: 2, why: "`value` gibt es nur im set-Block. Der get-Block liefert den Wert mit `return`." },
+  { a: "Eine Eigenschaft hat immer den Rückgabetyp `void`.", b: "Der set-Block gibt den neuen Wert mit `return` zurück.", answer: 0, why: "Eine Eigenschaft hat einen Datentyp (z. B. `int`). Der set-Block speichert nur, er gibt nichts zurück." },
+  { a: "Ein Konstruktor heißt wie die Klasse und hat keinen Rückgabetyp.", b: "Der Konstruktor wird automatisch bei `new` aufgerufen.", answer: 3, why: "Darum steht bei `new Fahrrad(…)` der Klassenname mit Klammern." },
+  { a: "Schreibt man einen eigenen Konstruktor mit Parametern, gibt es den Standardkonstruktor ohne Parameter nicht mehr automatisch.", b: "Eine Klasse darf nur einen einzigen Konstruktor haben.", answer: 1, why: "Mehrere Konstruktoren mit verschiedenen Parametern sind erlaubt (Überladung)." },
+  { a: "`this.name = name;` speichert den Parameter `name` im Attribut `name`.", b: "`this` steht für die Klasse, nicht für das aktuelle Objekt.", answer: 1, why: "`this` ist immer das Objekt, mit dem gerade gearbeitet wird." },
+  { a: "Eine Methode mit Rückgabetyp `void` gibt einen Wert mit `return` zurück.", b: "Eine Methode mit Rückgabetyp `bool` muss auf jedem Weg `true` oder `false` zurückgeben.", answer: 2, why: "`void` heißt: kein Rückgabewert." },
+  { a: "Methoden ruft man über das Objekt auf, z. B. `rad.Ausleihen();`.", b: "Zwei Methoden dürfen gleich heißen, wenn sich ihre Parameterlisten unterscheiden.", answer: 3, why: "Gleicher Name mit anderen Parametern ist Überladung." },
+  { a: "Im UML-Klassendiagramm steht – für private und + für public.", b: "Im Klassendiagramm stehen die konkreten Werte, z. B. `modell = \"City-Bike\"`.", answer: 1, why: "Konkrete Werte zeigt das Objektdiagramm, nicht das Klassendiagramm." },
+  { a: "Ein Objektdiagramm zeigt ein konkretes Objekt mit seinen Attributwerten.", b: "In UML steht der Rückgabetyp vor dem Methodennamen, z. B. `+ bool Ausleihen()`.", answer: 1, why: "In UML steht der Typ hinten: `+ Ausleihen() : bool`." },
+];
 
 // ---------------------------------------------------------------- Klasse Fahrrad
 
@@ -362,12 +380,16 @@ export const probe: CSharpLessonDefinition = {
   id: "probe",
   order: 7,
   label: "Probe",
-  title: "Probearbeit Fahrradverleih",
-  subtitle: "Klassenarbeits-Aufgaben zu allem aus OOP 1–6",
+  title: "Probeklausur Fahrradverleih",
+  subtitle: "90 Minuten · 100 Punkte · jedes Thema aus OOP 1–6 und NumProg",
+  mode: "exam",
+  exam: { minutes: 90, pairPoints: 2, pairs: teilA },
   tasks: defineCSharpTasks("probe", [
     {
       order: 1,
       title: "Klasse Fahrrad nach Vorgabe",
+      points: 20,
+      examTopic: "OOP 1 · 3 · 6",
       description:
         "Ein Fahrradverleih möchte seine Räder verwalten. Setzen Sie die Klasse `Fahrrad` nach dieser Vorgabe um:\n\n" +
         "```\n" +
@@ -428,6 +450,8 @@ p.Gleich("Negativer Preis im Konstruktor: 15 €", 15.0, () => new Fahrrad("R-10
     {
       order: 2,
       title: "Ausleihen, Zurückgeben, Mietpreis",
+      points: 16,
+      examTopic: "OOP 5",
       description:
         "Ergänzen Sie die Klasse `Fahrrad` (unten vorgegeben) um vier Methoden:\n\n" +
         "- `bool Ausleihen()` – ist das Rad schon verliehen, passiert nichts und die Methode gibt `false` zurück. Sonst wird es verliehen und die Methode gibt `true` zurück.\n" +
@@ -478,6 +502,8 @@ p.Gleich("Info, verliehen", "Trekkingrad (R-102): 15 € pro Tag, verliehen", ()
     {
       order: 3,
       title: "Klasse Kunde mit Bonuspunkten",
+      points: 14,
+      examTopic: "OOP 4",
       description:
         "Schreiben Sie die Klasse `Kunde` selbst:\n\n" +
         "- private Attribute `name` (string) und `bonuspunkte` (int)\n" +
@@ -535,6 +561,8 @@ p.Gleich("Negative Punkte einlösen: nichts ändert sich", 25, () => { var k = n
     {
       order: 4,
       title: "Der Fuhrpark als Liste",
+      points: 10,
+      examTopic: "OOP 1",
       description:
         "Der Verleih soll alle Fahrräder gemeinsam verwalten. Die Klasse `Fahrrad` ist unten vorgegeben. Schreiben Sie die Klasse `Verleih`:\n\n" +
         "- privates Attribut `fahrraeder` vom Typ `List<Fahrrad>` (gleich mit einer leeren Liste anlegen)\n" +
@@ -583,6 +611,8 @@ p.Gleich("Ein einziges Rad", "G", () => { var v = new Verleih(); v.Hinzufuegen(n
     {
       order: 5,
       title: "Fehler finden: Fahrradschloss",
+      points: 8,
+      examTopic: "OOP 3 · 4",
       description:
         "Die Klasse `Fahrradschloss` (unten vorgegeben) enthält **vier Fehler** – einen verhindert schon das Übersetzen. Übernehmen Sie den Code in den Editor und korrigieren Sie ihn so, dass\n\n" +
         "- alle Attribute privat sind,\n" +
@@ -623,6 +653,8 @@ p.Gleich("Nach Schliessen: falscher Code bleibt zu", false, () => { var s = new 
     {
       order: 6,
       title: "Hauptprogramm: der Verleihtag",
+      points: 8,
+      examTopic: "OOP 1 · 5",
       description:
         "Die Klassen `Fahrrad` und `Kunde` sind fertig (unten vorgegeben). Schreiben Sie das Hauptprogramm:\n\n" +
         "1. Erzeugen Sie das Rad `R-101` (City-Bike, 12 €) mit dem ersten Konstruktor, das Rad `R-102` (Trekkingrad) **ohne** Preisangabe und die Kundin `Lena`.\n" +

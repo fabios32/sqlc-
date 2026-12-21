@@ -20,11 +20,30 @@ export interface SprintPair {
   why: string;
 }
 
-/** Probeklausur: Zeit, Teil A (Aussagenpaare) und Punkte je Paar. */
+/** Frage der Probeklausur. Texte wie in Aufgaben (`Code`, **fett**, ```Codeblöcke```). */
+export type ExamQuestion =
+  | { kind: "tf"; text: string; answer: boolean; why: string; points: number }
+  | { kind: "mc"; text: string; options: string[]; answer: number; why: string; points: number }
+  | { kind: "pair"; a: string; b: string; answer: 0 | 1 | 2 | 3; why: string; points: number }
+  /** „Was gibt der Code aus?“ – Vergleich zeilenweise, ohne Groß/Klein, Komma = Punkt. */
+  | { kind: "output"; text: string; answer: string; why: string; points: number }
+  /** Lückentext: Lücken heißen im Text [1], [2] …; je Lücke erlaubte Antworten. */
+  | { kind: "gap"; text: string; gaps: string[][]; why: string; points: number }
+  /** Freitext: nach dem Abgeben mit Musterantwort selbst bewerten. */
+  | { kind: "explain"; text: string; model: string; points: number };
+
+/** Eine Seite der Probeklausur, optional mit Code, der auf der nächsten Seite weitergeht. */
+export interface ExamPage {
+  title: string;
+  topic: string;
+  intro?: string;
+  questions: ExamQuestion[];
+}
+
+/** Probeklausur: Zeit und Frageseiten. Die Code-Aufgaben sind die Aufgaben der Lektion. */
 export interface ExamInfo {
   minutes: number;
-  pairPoints: number;
-  pairs: SprintPair[];
+  pages: ExamPage[];
 }
 
 /** Zusätzliche Inhalte einer Sprint-Aufgabe (Level). */

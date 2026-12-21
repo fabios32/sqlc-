@@ -25,7 +25,7 @@ describe("Aufbau der C#-Lektionen", () => {
   test("Lektionen OOP 1, 3, 4, 5, 6, Dateien und Probearbeit mit fortlaufenden Aufgaben", () => {
     expect(csharpLessons.map((l) => l.label)).toEqual(["OOP 1", "OOP 3", "OOP 4", "OOP 5", "OOP 6", "Dateien", "Probe", "Sprint"]);
     for (const l of csharpLessons) {
-      expect(l.tasks.length).toBeGreaterThanOrEqual(4);
+      expect(l.tasks.length).toBeGreaterThanOrEqual(l.mode === "exam" ? 2 : 4);
       expect(l.tasks.map((t) => t.order)).toEqual(l.tasks.map((_, i) => i + 1));
     }
     const ids = allCSharpTasks().map((t) => t.id);
@@ -89,16 +89,8 @@ describe("typische Fehler werden erkannt", () => {
     ["dateien-task-3", "preis = 0;", "preis = -preis;"],
     ["dateien-task-3", "a.Preis > teuerster.Preis", "a.Preis < teuerster.Preis"],
     ["dateien-task-4", "public void Einschalten()", "private void Einschalten()"],
-    ["probe-task-1", "tagespreis = 15;", "tagespreis = 0;"],
-    ["probe-task-1", "Tagespreis = tagespreis;", "this.tagespreis = tagespreis;"],
-    ["probe-task-1", "if (value > 0)", "if (value >= 0)"],
-    ["probe-task-2", "if (tage >= 7)", "if (tage > 7)"],
-    ["probe-task-2", /if \(verliehen\)\s*\{\s*return false;\s*\}/, ""],
-    ["probe-task-3", "punkte <= 0 || punkte > bonuspunkte", "punkte > bonuspunkte"],
-    ["probe-task-3", "(int)(betrag / 10)", "(int)Math.Round(betrag / 10)"],
-    ["probe-task-4", "rad.Tagespreis < guenstigstes.Tagespreis", "rad.Tagespreis <= guenstigstes.Tagespreis"],
-    ["probe-task-4", "if (!rad.Verliehen)", "if (rad.Verliehen)"],
-    ["probe-task-5", "offen = false;\n    }\n}", "offen = true;\n    }\n}"],
+    ["probe-task-1", "punkte <= 0 || punkte > bonuspunkte", "punkte > bonuspunkte"],
+    ["probe-task-1", "(int)(betrag / 10)", "(int)Math.Round(betrag / 10)"],
     ["sprint-task-1", "private int level;", "public int level;"],
     ["sprint-task-2", 'name = "Namenlos";', "name = value;"],
     ["sprint-task-3", "if (value >= 1)", "if (value >= 0)"],
@@ -285,3 +277,17 @@ var d = new Haustier();`);
 });
 
 
+
+describe("Probeklausur", () => {
+  test("Seiten und Code-Aufgaben ergeben zusammen 100 Punkte, Fragen sind stimmig", () => {
+    const probe = csharpLessons.find((l) => l.id === "probe")!;
+    let sum = probe.tasks.reduce((s, t) => s + (t.points ?? 0), 0);
+    for (const page of probe.exam!.pages)
+      for (const q of page.questions) {
+        sum += q.points;
+        if (q.kind === "mc") expect(q.answer).toBeLessThan(q.options.length);
+        if (q.kind === "gap") expect(q.text.match(/\[\d\]/g)?.length, q.text).toBe(q.gaps.length);
+      }
+    expect(sum).toBe(100);
+  });
+});

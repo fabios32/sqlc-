@@ -524,19 +524,21 @@ Ausgabe: \`Bello sagt: Wuff!\``,
     {
       kind: "idea",
       title: "So läuft die Probeklausur",
-      md: `Die Probeklausur ist wie die echte Arbeit aufgebaut: **90 Minuten, 100 Punkte**, jedes Thema kommt einmal dran. Starten Sie oben den Timer und arbeiten Sie ohne Hinweise und ohne Musterlösung.
+      md: `Die Probeklausur ist wie die echte Arbeit aufgebaut: **90 Minuten, 100 Punkte**, jedes Thema kommt einmal dran. Meist liest und versteht man Code, statt ihn selbst zu schreiben.
 
-- **A** · 12 Aussagenpaare (0/1/2/3), NumProg zu allen Themen – 24 P
-- **B1** · Klasse Fahrrad nach UML-Vorgabe (OOP 1 · 3 · 6) – 20 P
-- **B2** · Methoden: Ausleihen, Mietpreis, Info (OOP 5) – 16 P
-- **B3** · Klasse Kunde mit zwei Konstruktoren (OOP 4) – 14 P
-- **B4** · Fuhrpark als Liste von Objekten (OOP 1) – 10 P
-- **B5** · Fehler finden: Fahrradschloss (OOP 3 · 4) – 8 P
-- **B6** · Hauptprogramm mit fester Ausgabe (OOP 1 · 5) – 8 P
+- **Seite 1** · Grundbegriffe (OOP 1) – 7 P
+- **Seite 2–4** · Die Klasse Fahrrad, verteilt auf drei Seiten: Attribute und Konstruktoren, Eigenschaften, Methoden (OOP 3 · 4 · 5) – 33 P
+- **Seite 5** · UML-Klassendiagramm und Objektdiagramm (OOP 6) – 7 P
+- **Seite 6** · Aussagenpaare (NumProg) – 12 P
+- **Seite 7** · Fehler finden – 6 P
+- **Code 1** · Klasse Kunde nach dem UML von Seite 5 – 20 P
+- **Code 2** · Hauptprogramm mit fester Ausgabe – 15 P
 
-**Zeitplan:** 1 Punkt ≈ 1 Minute. Fangen Sie mit Teil A an (ca. 15 Minuten), dann B1 bis B6. Bleiben Sie nicht an einer Aufgabe hängen – lieber erst die nächste machen und später zurückkommen.
+Fragetypen: Richtig/Falsch, Multiple Choice, „Was gibt der Code aus?“, Lückentext, Aussagenpaare (0/1/2/3) und Erklärfragen. Erklärfragen bewerten Sie nach dem Abgeben selbst mit der Musterantwort.
 
-**Bewertung:** Eine gelöste Aufgabe gibt die vollen Punkte, mit Musterlösung 0 Punkte. Notenschlüssel: ab 92 P eine 1, ab 81 eine 2, ab 67 eine 3, ab 50 eine 4, ab 30 eine 5.`,
+**Zeitplan:** 1 Punkt ≈ 1 Minute. Arbeiten Sie die Seiten der Reihe nach ab und heben Sie sich die Code-Aufgaben (ca. 35 Minuten) für den Schluss auf. Bleiben Sie nicht an einer Aufgabe hängen – lieber erst die nächste machen und später zurückkommen.
+
+**Bewertung:** Fragen werden nach „Klausur abgeben“ ausgewertet. Eine gelöste Code-Aufgabe gibt die vollen Punkte, mit Musterlösung 0 Punkte. Notenschlüssel: ab 92 P eine 1, ab 81 eine 2, ab 67 eine 3, ab 50 eine 4, ab 30 eine 5.`,
     },
     {
       kind: "rule",
